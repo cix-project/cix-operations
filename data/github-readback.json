@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-10-05T02:14:17.100348+00:00",
+  "timestamp": "2026-10-05T02:46:34.513991+00:00",
   "data": {
     "organization": {
       "login": "cix-project",
@@ -108,9 +108,45 @@
           }
         },
         "protection_url": "https://api.github.com/repos/cix-project/cix/branches/main/protection"
+      },
+      {
+        "name": "test/governance-qualification",
+        "commit": {
+          "sha": "27b7a79f6687cd99eb79c25fd99d420f054669ee",
+          "url": "https://api.github.com/repos/cix-project/cix/commits/27b7a79f6687cd99eb79c25fd99d420f054669ee"
+        },
+        "protected": false,
+        "protection": {
+          "enabled": false,
+          "required_status_checks": {
+            "enforcement_level": "off",
+            "contexts": [],
+            "checks": []
+          }
+        },
+        "protection_url": "https://api.github.com/repos/cix-project/cix/branches/test/governance-qualification/protection"
       }
     ],
     "/rulesets": [
+      {
+        "id": 24478549,
+        "name": "CIX integration hold - explicit owner activation required",
+        "target": "branch",
+        "source_type": "Repository",
+        "source": "cix-project/cix",
+        "enforcement": "active",
+        "node_id": "RRS_lACqUmVwb3NpdG9yec5TvmW_zgF1g1U",
+        "_links": {
+          "self": {
+            "href": "https://api.github.com/repos/cix-project/cix/rulesets/24478549"
+          },
+          "html": {
+            "href": "https://github.com/cix-project/cix/rules/24478549"
+          }
+        },
+        "created_at": "2026-10-05T13:30:28.034+11:00",
+        "updated_at": "2026-10-05T13:30:28.050+11:00"
+      },
       {
         "id": 24477659,
         "name": "Gitflow mandatory checks",
@@ -258,6 +294,41 @@
     },
     "/hooks": [],
     "/keys": [],
+    "ruleset-24478549": {
+      "id": 24478549,
+      "name": "CIX integration hold - explicit owner activation required",
+      "target": "branch",
+      "source_type": "Repository",
+      "source": "cix-project/cix",
+      "enforcement": "active",
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/heads/main",
+            "refs/heads/develop"
+          ]
+        }
+      },
+      "rules": [
+        {
+          "type": "update"
+        }
+      ],
+      "node_id": "RRS_lACqUmVwb3NpdG9yec5TvmW_zgF1g1U",
+      "created_at": "2026-10-05T13:30:28.034+11:00",
+      "updated_at": "2026-10-05T13:30:28.050+11:00",
+      "bypass_actors": [],
+      "current_user_can_bypass": "never",
+      "_links": {
+        "self": {
+          "href": "https://api.github.com/repos/cix-project/cix/rulesets/24478549"
+        },
+        "html": {
+          "href": "https://github.com/cix-project/cix/rules/24478549"
+        }
+      }
+    },
     "ruleset-24477659": {
       "id": 24477659,
       "name": "Gitflow mandatory checks",
@@ -511,9 +582,7 @@
       "sha_pinning_required": false
     },
     "members_without_2fa": [],
-    "members_without_secure_2fa": [
-      "maldous"
-    ]
+    "members_without_secure_2fa": []
   },
   "requests": [
     {
@@ -599,6 +668,11 @@
     {
       "method": "GET",
       "endpoint": "repos/cix-project/cix/keys",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/rulesets/24478549",
       "success": true
     },
     {

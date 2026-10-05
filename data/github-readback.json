@@ -1,0 +1,645 @@
+{
+  "timestamp": "2026-10-05T02:14:17.100348+00:00",
+  "data": {
+    "organization": {
+      "login": "cix-project",
+      "name": "CIX",
+      "default_repository_permission": "none",
+      "two_factor_requirement_enabled": true,
+      "members_can_create_repositories": false,
+      "members_can_create_public_repositories": false,
+      "members_can_create_private_repositories": false,
+      "members_can_create_pages": false,
+      "members_can_delete_repositories": false,
+      "members_can_change_repo_visibility": false,
+      "members_can_invite_outside_collaborators": true,
+      "members_can_create_teams": false,
+      "members_can_fork_private_repositories": false,
+      "dependency_graph_enabled_for_new_repositories": true,
+      "dependabot_alerts_enabled_for_new_repositories": true,
+      "dependabot_security_updates_enabled_for_new_repositories": true,
+      "secret_scanning_enabled_for_new_repositories": true,
+      "secret_scanning_push_protection_enabled_for_new_repositories": true,
+      "plan": "free"
+    },
+    "cix": {
+      "full_name": "cix-project/cix",
+      "visibility": "public",
+      "private": false,
+      "default_branch": "main",
+      "has_issues": true,
+      "has_discussions": true,
+      "has_projects": true,
+      "has_wiki": true,
+      "allow_merge_commit": true,
+      "allow_squash_merge": false,
+      "allow_rebase_merge": false,
+      "allow_auto_merge": true,
+      "delete_branch_on_merge": false,
+      "allow_update_branch": true,
+      "security_and_analysis": {
+        "secret_scanning": {
+          "status": "enabled"
+        },
+        "secret_scanning_push_protection": {
+          "status": "enabled"
+        },
+        "dependabot_security_updates": {
+          "status": "enabled"
+        },
+        "secret_scanning_non_provider_patterns": {
+          "status": "disabled"
+        },
+        "secret_scanning_validity_checks": {
+          "status": "disabled"
+        }
+      },
+      "archived": false
+    },
+    "cix-operations": {
+      "full_name": "cix-project/cix-operations",
+      "visibility": "private",
+      "private": true,
+      "default_branch": "main",
+      "has_issues": false,
+      "has_discussions": false,
+      "has_projects": false,
+      "has_wiki": false,
+      "allow_merge_commit": true,
+      "allow_squash_merge": true,
+      "allow_rebase_merge": true,
+      "allow_auto_merge": false,
+      "delete_branch_on_merge": false,
+      "allow_update_branch": false,
+      "security_and_analysis": null,
+      "archived": false
+    },
+    "/branches?per_page=100": [
+      {
+        "name": "develop",
+        "commit": {
+          "sha": "8576dd3d1b0e1b2e461e87e95b0f346933d7592a",
+          "url": "https://api.github.com/repos/cix-project/cix/commits/8576dd3d1b0e1b2e461e87e95b0f346933d7592a"
+        },
+        "protected": true,
+        "protection": {
+          "enabled": false,
+          "required_status_checks": {
+            "enforcement_level": "off",
+            "contexts": [],
+            "checks": []
+          }
+        },
+        "protection_url": "https://api.github.com/repos/cix-project/cix/branches/develop/protection"
+      },
+      {
+        "name": "main",
+        "commit": {
+          "sha": "8576dd3d1b0e1b2e461e87e95b0f346933d7592a",
+          "url": "https://api.github.com/repos/cix-project/cix/commits/8576dd3d1b0e1b2e461e87e95b0f346933d7592a"
+        },
+        "protected": true,
+        "protection": {
+          "enabled": false,
+          "required_status_checks": {
+            "enforcement_level": "off",
+            "contexts": [],
+            "checks": []
+          }
+        },
+        "protection_url": "https://api.github.com/repos/cix-project/cix/branches/main/protection"
+      }
+    ],
+    "/rulesets": [
+      {
+        "id": 24477659,
+        "name": "Gitflow mandatory checks",
+        "target": "branch",
+        "source_type": "Repository",
+        "source": "cix-project/cix",
+        "enforcement": "active",
+        "node_id": "RRS_lACqUmVwb3NpdG9yec5TvmW_zgF1f9s",
+        "_links": {
+          "self": {
+            "href": "https://api.github.com/repos/cix-project/cix/rulesets/24477659"
+          },
+          "html": {
+            "href": "https://github.com/cix-project/cix/rules/24477659"
+          }
+        },
+        "created_at": "2026-10-05T12:55:57.904+11:00",
+        "updated_at": "2026-10-05T12:55:57.988+11:00"
+      },
+      {
+        "id": 24477666,
+        "name": "Immutable release tags",
+        "target": "tag",
+        "source_type": "Repository",
+        "source": "cix-project/cix",
+        "enforcement": "active",
+        "node_id": "RRS_lACqUmVwb3NpdG9yec5TvmW_zgF1f-I",
+        "_links": {
+          "self": {
+            "href": "https://api.github.com/repos/cix-project/cix/rulesets/24477666"
+          },
+          "html": {
+            "href": "https://github.com/cix-project/cix/rules/24477666"
+          }
+        },
+        "created_at": "2026-10-05T12:56:01.023+11:00",
+        "updated_at": "2026-10-05T12:56:01.058+11:00"
+      },
+      {
+        "id": 24477663,
+        "name": "Independent review",
+        "target": "branch",
+        "source_type": "Repository",
+        "source": "cix-project/cix",
+        "enforcement": "active",
+        "node_id": "RRS_lACqUmVwb3NpdG9yec5TvmW_zgF1f98",
+        "_links": {
+          "self": {
+            "href": "https://api.github.com/repos/cix-project/cix/rulesets/24477663"
+          },
+          "html": {
+            "href": "https://github.com/cix-project/cix/rules/24477663"
+          }
+        },
+        "created_at": "2026-10-05T12:55:59.509+11:00",
+        "updated_at": "2026-10-05T12:55:59.540+11:00"
+      },
+      {
+        "id": 24477660,
+        "name": "Preserve permanent branches",
+        "target": "branch",
+        "source_type": "Repository",
+        "source": "cix-project/cix",
+        "enforcement": "active",
+        "node_id": "RRS_lACqUmVwb3NpdG9yec5TvmW_zgF1f9w",
+        "_links": {
+          "self": {
+            "href": "https://api.github.com/repos/cix-project/cix/rulesets/24477660"
+          },
+          "html": {
+            "href": "https://github.com/cix-project/cix/rules/24477660"
+          }
+        },
+        "created_at": "2026-10-05T12:55:58.754+11:00",
+        "updated_at": "2026-10-05T12:55:58.785+11:00"
+      },
+      {
+        "id": 24477664,
+        "name": "Release tags require an owner",
+        "target": "tag",
+        "source_type": "Repository",
+        "source": "cix-project/cix",
+        "enforcement": "active",
+        "node_id": "RRS_lACqUmVwb3NpdG9yec5TvmW_zgF1f-A",
+        "_links": {
+          "self": {
+            "href": "https://api.github.com/repos/cix-project/cix/rulesets/24477664"
+          },
+          "html": {
+            "href": "https://github.com/cix-project/cix/rules/24477664"
+          }
+        },
+        "created_at": "2026-10-05T12:56:00.232+11:00",
+        "updated_at": "2026-10-05T12:56:00.270+11:00"
+      }
+    ],
+    "/actions/permissions": {
+      "enabled": true,
+      "allowed_actions": "selected",
+      "selected_actions_url": "https://api.github.com/repositories/1404986815/actions/permissions/selected-actions",
+      "sha_pinning_required": true
+    },
+    "/actions/permissions/selected-actions": {
+      "github_owned_allowed": true,
+      "patterns_allowed": [],
+      "verified_allowed": false
+    },
+    "/actions/permissions/workflow": {
+      "default_workflow_permissions": "read",
+      "can_approve_pull_request_reviews": false
+    },
+    "/actions/permissions/fork-pr-contributor-approval": {
+      "approval_policy": "all_external_contributors"
+    },
+    "/actions/permissions/artifact-and-log-retention": {
+      "days": 14,
+      "maximum_allowed_days": 90
+    },
+    "/actions/variables/CIX_DEVELOPMENT_APPROVED": {
+      "name": "CIX_DEVELOPMENT_APPROVED",
+      "value": "false",
+      "created_at": "2026-10-05T01:50:44Z",
+      "updated_at": "2026-10-05T01:50:44Z"
+    },
+    "/private-vulnerability-reporting": {
+      "enabled": true
+    },
+    "/automated-security-fixes": {
+      "enabled": true,
+      "paused": false
+    },
+    "/vulnerability-alerts": null,
+    "/code-scanning/default-setup": {
+      "state": "configured",
+      "languages": [
+        "actions",
+        "python"
+      ],
+      "query_suite": "extended",
+      "threat_model": "remote_and_local",
+      "updated_at": "2026-10-05T01:56:59Z",
+      "schedule": "weekly",
+      "runner_type": "standard",
+      "runner_label": ""
+    },
+    "/hooks": [],
+    "/keys": [],
+    "ruleset-24477659": {
+      "id": 24477659,
+      "name": "Gitflow mandatory checks",
+      "target": "branch",
+      "source_type": "Repository",
+      "source": "cix-project/cix",
+      "enforcement": "active",
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/heads/main",
+            "refs/heads/develop",
+            "refs/heads/release/**/*",
+            "refs/heads/hotfix/**/*"
+          ]
+        }
+      },
+      "rules": [
+        {
+          "type": "non_fast_forward"
+        },
+        {
+          "type": "pull_request",
+          "parameters": {
+            "required_approving_review_count": 0,
+            "dismiss_stale_reviews_on_push": true,
+            "required_reviewers": [],
+            "require_code_owner_review": false,
+            "dismissal_restriction": {
+              "enabled": false,
+              "allowed_actors": []
+            },
+            "require_last_push_approval": false,
+            "required_review_thread_resolution": true,
+            "require_extra_approval_for_unattributed_changes": true,
+            "allowed_merge_methods": [
+              "merge"
+            ]
+          }
+        },
+        {
+          "type": "required_status_checks",
+          "parameters": {
+            "strict_required_status_checks_policy": true,
+            "do_not_enforce_on_create": true,
+            "required_status_checks": [
+              {
+                "context": "Repository checks",
+                "integration_id": 15368
+              },
+              {
+                "context": "Gitflow policy",
+                "integration_id": 15368
+              },
+              {
+                "context": "Dependency review",
+                "integration_id": 15368
+              }
+            ]
+          }
+        }
+      ],
+      "node_id": "RRS_lACqUmVwb3NpdG9yec5TvmW_zgF1f9s",
+      "created_at": "2026-10-05T12:55:57.904+11:00",
+      "updated_at": "2026-10-05T12:55:57.988+11:00",
+      "bypass_actors": [],
+      "current_user_can_bypass": "never",
+      "_links": {
+        "self": {
+          "href": "https://api.github.com/repos/cix-project/cix/rulesets/24477659"
+        },
+        "html": {
+          "href": "https://github.com/cix-project/cix/rules/24477659"
+        }
+      }
+    },
+    "ruleset-24477666": {
+      "id": 24477666,
+      "name": "Immutable release tags",
+      "target": "tag",
+      "source_type": "Repository",
+      "source": "cix-project/cix",
+      "enforcement": "active",
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/tags/v*"
+          ]
+        }
+      },
+      "rules": [
+        {
+          "type": "update"
+        },
+        {
+          "type": "deletion"
+        }
+      ],
+      "node_id": "RRS_lACqUmVwb3NpdG9yec5TvmW_zgF1f-I",
+      "created_at": "2026-10-05T12:56:01.023+11:00",
+      "updated_at": "2026-10-05T12:56:01.058+11:00",
+      "bypass_actors": [],
+      "current_user_can_bypass": "never",
+      "_links": {
+        "self": {
+          "href": "https://api.github.com/repos/cix-project/cix/rulesets/24477666"
+        },
+        "html": {
+          "href": "https://github.com/cix-project/cix/rules/24477666"
+        }
+      }
+    },
+    "ruleset-24477663": {
+      "id": 24477663,
+      "name": "Independent review",
+      "target": "branch",
+      "source_type": "Repository",
+      "source": "cix-project/cix",
+      "enforcement": "active",
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/heads/main",
+            "refs/heads/develop",
+            "refs/heads/release/**/*",
+            "refs/heads/hotfix/**/*"
+          ]
+        }
+      },
+      "rules": [
+        {
+          "type": "pull_request",
+          "parameters": {
+            "required_approving_review_count": 1,
+            "dismiss_stale_reviews_on_push": true,
+            "required_reviewers": [],
+            "require_code_owner_review": true,
+            "dismissal_restriction": {
+              "enabled": false,
+              "allowed_actors": []
+            },
+            "require_last_push_approval": true,
+            "required_review_thread_resolution": true,
+            "require_extra_approval_for_unattributed_changes": true,
+            "allowed_merge_methods": [
+              "merge"
+            ]
+          }
+        }
+      ],
+      "node_id": "RRS_lACqUmVwb3NpdG9yec5TvmW_zgF1f98",
+      "created_at": "2026-10-05T12:55:59.509+11:00",
+      "updated_at": "2026-10-05T12:55:59.540+11:00",
+      "bypass_actors": [
+        {
+          "actor_id": null,
+          "actor_type": "OrganizationAdmin",
+          "bypass_mode": "pull_request"
+        }
+      ],
+      "current_user_can_bypass": "pull_requests_only",
+      "_links": {
+        "self": {
+          "href": "https://api.github.com/repos/cix-project/cix/rulesets/24477663"
+        },
+        "html": {
+          "href": "https://github.com/cix-project/cix/rules/24477663"
+        }
+      }
+    },
+    "ruleset-24477660": {
+      "id": 24477660,
+      "name": "Preserve permanent branches",
+      "target": "branch",
+      "source_type": "Repository",
+      "source": "cix-project/cix",
+      "enforcement": "active",
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/heads/main",
+            "refs/heads/develop"
+          ]
+        }
+      },
+      "rules": [
+        {
+          "type": "deletion"
+        }
+      ],
+      "node_id": "RRS_lACqUmVwb3NpdG9yec5TvmW_zgF1f9w",
+      "created_at": "2026-10-05T12:55:58.754+11:00",
+      "updated_at": "2026-10-05T12:55:58.785+11:00",
+      "bypass_actors": [],
+      "current_user_can_bypass": "never",
+      "_links": {
+        "self": {
+          "href": "https://api.github.com/repos/cix-project/cix/rulesets/24477660"
+        },
+        "html": {
+          "href": "https://github.com/cix-project/cix/rules/24477660"
+        }
+      }
+    },
+    "ruleset-24477664": {
+      "id": 24477664,
+      "name": "Release tags require an owner",
+      "target": "tag",
+      "source_type": "Repository",
+      "source": "cix-project/cix",
+      "enforcement": "active",
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/tags/v*"
+          ]
+        }
+      },
+      "rules": [
+        {
+          "type": "creation"
+        }
+      ],
+      "node_id": "RRS_lACqUmVwb3NpdG9yec5TvmW_zgF1f-A",
+      "created_at": "2026-10-05T12:56:00.232+11:00",
+      "updated_at": "2026-10-05T12:56:00.270+11:00",
+      "bypass_actors": [
+        {
+          "actor_id": null,
+          "actor_type": "OrganizationAdmin",
+          "bypass_mode": "always"
+        }
+      ],
+      "current_user_can_bypass": "always",
+      "_links": {
+        "self": {
+          "href": "https://api.github.com/repos/cix-project/cix/rulesets/24477664"
+        },
+        "html": {
+          "href": "https://github.com/cix-project/cix/rules/24477664"
+        }
+      }
+    },
+    "backup_actions": {
+      "enabled": false,
+      "sha_pinning_required": false
+    },
+    "members_without_2fa": [],
+    "members_without_secure_2fa": [
+      "maldous"
+    ]
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "endpoint": "orgs/cix-project",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix-operations",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/branches?per_page=100",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/rulesets",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/actions/permissions",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/actions/permissions/selected-actions",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/actions/permissions/workflow",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/actions/permissions/fork-pr-contributor-approval",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/actions/permissions/artifact-and-log-retention",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/actions/variables/CIX_DEVELOPMENT_APPROVED",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/private-vulnerability-reporting",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/automated-security-fixes",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/vulnerability-alerts",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/code-scanning/default-setup",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/hooks",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/keys",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/rulesets/24477659",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/rulesets/24477666",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/rulesets/24477663",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/rulesets/24477660",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix/rulesets/24477664",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "repos/cix-project/cix-operations/actions/permissions",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "orgs/cix-project/members?filter=2fa_disabled",
+      "success": true
+    },
+    {
+      "method": "GET",
+      "endpoint": "orgs/cix-project/members?filter=2fa_insecure",
+      "success": true
+    }
+  ]
+}

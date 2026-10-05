@@ -1,0 +1,17 @@
+{
+  "scope": "CIX operations metadata only; no production restore",
+  "issueCount": 80,
+  "commentCollections": 80,
+  "documents": 5,
+  "dependencyEdges": 92,
+  "RC51Prerequisites": 56,
+  "manifestSHA256": "11bd9bd5f4853dd034686f3092792409ee4582b27ad85dfde246b535fe86952b",
+  "testsPassed": 6,
+  "restoreHashesVerified": true,
+  "limitations": [
+    "No full SaaS restore",
+    "No product-source backup",
+    "Retention scheduler not active",
+    "GitHub/local share account/device risks"
+  ]
+}

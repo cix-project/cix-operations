@@ -1,0 +1,1 @@
+Documentation-only setup qualification. Expected: repository checks and dependency review succeed, while Gitflow policy fails because development is paused. Observe the protected merge state, then close without merging. No product source or private operational evidence is included.

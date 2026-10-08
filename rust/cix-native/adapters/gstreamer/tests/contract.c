@@ -212,8 +212,6 @@ static gboolean flush_reset(void) {
   static const guint8 fresh[] = {'r', 'e', 's', 'e', 't'};
   GstElement *source = NULL, *codec = NULL, *sink = NULL,
              *pipeline = new_pipeline(TRUE, &source, &codec, &sink);
-  GstPad *src_pad = NULL;
-  GstSegment segment;
   Bytes output = {0}, decoded = {0};
   gboolean ok = FALSE;
   if (!pipeline || gst_element_set_state(pipeline, GST_STATE_PLAYING) ==
@@ -221,16 +219,37 @@ static gboolean flush_reset(void) {
     diagnostic("flush reset", "pipeline creation or PLAYING transition failed");
     goto done;
   }
-  src_pad = gst_element_get_static_pad(source, "src");
-  /* These downstream events traverse the linked, running cixstream pads. */
-  if (!src_pad || !gst_pad_push_event(src_pad, gst_event_new_flush_start()) ||
-      !gst_pad_push_event(src_pad, gst_event_new_flush_stop(TRUE))) {
-    diagnostic("flush reset", "flush event was rejected");
-    goto done;
+  /* Establish a partially emitted old generation before resetting.  Discard
+   * its first output here; FLUSH_START must discard any remaining sink output.
+   * The later decode must contain only the fresh bytes. */
+  {
+    static const guint8 old[] = {'o', 'l', 'd'};
+    GstBuffer *buffer = gst_buffer_new_allocate(NULL, sizeof(old), NULL);
+    GstSample *sample;
+    if (!buffer || gst_buffer_fill(buffer, 0, old, sizeof(old)) != sizeof(old)) {
+      if (buffer)
+        gst_buffer_unref(buffer);
+      diagnostic("flush reset", "could not prepare old generation");
+      goto done;
+    }
+    if (gst_app_src_push_buffer(GST_APP_SRC(source), buffer) != GST_FLOW_OK) {
+      diagnostic("flush reset", "appsrc rejected old generation");
+      goto done;
+    }
+    sample = gst_app_sink_try_pull_sample(GST_APP_SINK(sink), 2 * GST_SECOND);
+    if (!sample) {
+      diagnostic("flush reset", "old generation did not reach appsink");
+      goto done;
+    }
+    gst_sample_unref(sample);
   }
-  gst_segment_init(&segment, GST_FORMAT_BYTES);
-  if (!gst_pad_push_event(src_pad, gst_event_new_segment(&segment))) {
-    diagnostic("flush reset", "post-flush segment was rejected");
+  /* Route external flush through appsrc/BaseSrc: it clears the source queue,
+   * synchronizes the streaming task, and schedules a fresh segment before data.
+   * Pushing on the src pad bypasses that handling and can leave its task paused
+   * after observing GST_FLOW_FLUSHING. */
+  if (!gst_element_send_event(source, gst_event_new_flush_start()) ||
+      !gst_element_send_event(source, gst_event_new_flush_stop(TRUE))) {
+    diagnostic("flush reset", "source flush event was rejected");
     goto done;
   }
   if (!feed(GST_APP_SRC(source), fresh, sizeof(fresh), 2)) {
@@ -247,8 +266,6 @@ static gboolean flush_reset(void) {
 done:
   g_free(output.data);
   g_free(decoded.data);
-  if (src_pad)
-    gst_object_unref(src_pad);
   if (source)
     gst_object_unref(source);
   if (codec)

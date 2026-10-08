@@ -15,7 +15,7 @@
   "workflow": "/home/user/src/cix-operations/ops/symphony/primary/WORKFLOW.local.md",
   "initializer": "/home/user/src/cix-operations/ops/symphony/primary/prepare_workspace.py",
   "workspace_root": "/home/user/.local/share/cix/workspaces",
-  "source_identity": "CIX_SOURCE_COMMIT/CIX_SOURCE_TREE supplied by exact external cutover receipt; no moving-branch resolution",
+  "source_identity": "Each new workspace fetches fixed private refs/heads/main once via existing strict SSH access, pins captured SHA/tree in workspace .cix-source.json; local mirror only seeds objects, unavailable freshness fails setup; existing workspace HEAD/branch/dirty state preserved. Immutable service binary identity is separate.",
   "python_binding": "ops/toolchains/python-runtime-binding.json",
   "rust_runner": "ops/toolchains/run-rust.sh",
   "native_libraries": "ops/toolchains/native-library-inputs.json",

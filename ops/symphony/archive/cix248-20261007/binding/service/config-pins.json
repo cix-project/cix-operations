@@ -1,0 +1,12 @@
+{
+  "status": "PREPARED_NOT_ACTIVE_REVIEW_CORRECTED",
+  "files": {
+    "verify-system-placement.py": "f4386abbb8cd30f3c979dbf5ab29c58def03eeb7a09d4a5f5035ef365743a952",
+    "cix-symphony-primary.service": "c5cdad742e5a277e776c72342121205968df54cccf6f4095aaab8736147072c7",
+    "service-start.sh": "a3e1aee87c5bf88bc55855058f1a566a65c2833dbbee91c7e679a4b7959c2fd8",
+    "runtime-pins.json": "3b4cde22867d0d0fb3a11522593e4e54e4a9b402e32556c4fe7b1211db991ec8",
+    "WORKFLOW.active.md": "79f1bb5f84be6548a4afada5772ef647ee605710532d3fc4585b40a59af5c694",
+    "verify-runtime.py": "351ea2e0aa17a9d851f0f6f502e11867bf9bd8604b8be424d59f36e64ed6138c"
+  },
+  "retained_external_interpreter": "/home/user/src/cix-approved-migration/runtime-cix243-v2/libexec/ld-musl.so"
+}

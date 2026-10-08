@@ -1,0 +1,301 @@
+{
+  "schema": "cix-external-transfer-rebuild-plan-v1",
+  "data_root": "/home/user/data/cix",
+  "moves_executed": false,
+  "dataset_and_fixture_plan": {
+    "source_commit": "2212daa2f4fc44d123194dcef1e8734132bf8345",
+    "manifest": "tools/migration/external-inputs.json",
+    "method": "custodian extracts each exact Git blob from pinned accepted source into its manifest external_relative path, verifies size/Git blob/SHA256 with resolver, and records immutable transfer receipt; no downloads or fixture generation implied",
+    "availability": "input-availability.json",
+    "before_source_retirement": "all manifest entries must be verified externally first"
+  },
+  "providers": [
+    {
+      "environment_variable": "CIX_RUNTIME_PAQ_V215_BRIDGE",
+      "original_verified_path": "/home/user/src/colour-index-compression/benchmark-work/native-rc-check-v1/paq-cix-worker-v2-output/lib/libcix_paq_v215_bridge.so",
+      "sha256": "645f2f80dbe219465640d4489a219a90ae0787c9c8900d165045fe69b0e43757",
+      "proposed_external_path": "/home/user/data/cix/providers/bd9741e579ca749ac4da77ed23a7ec48a8e034b21b5d8f26671285fac25755a1/lib/libcix_paq_v215_bridge.so",
+      "plan": "copy existing exact provider bytes with unchanged companion/source/license closure; rehash before/after; if unavailable rebuild from recorded source_dependencies then obtain new qualification, do not assume hash identity",
+      "current_retained_path": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/benchmark-work/native-rc-check-v1/paq-cix-worker-v2-output/lib/libcix_paq_v215_bridge.so",
+      "current_retained_sha256_verified": true,
+      "current_original_layout_loader_unresolved": []
+    },
+    {
+      "environment_variable": "CIX_RUNTIME_PAQ_V216_BRIDGE",
+      "original_verified_path": "/home/user/src/colour-index-compression/benchmark-work/native-rc-check-v1/paq-cix-worker-v2-output/lib/libcix_paq_v216_bridge.so",
+      "sha256": "fc511f145184396f4cea39ac8281d12c7ac913914a9e2d6da770cf58f4098fb2",
+      "proposed_external_path": "/home/user/data/cix/providers/bd9741e579ca749ac4da77ed23a7ec48a8e034b21b5d8f26671285fac25755a1/lib/libcix_paq_v216_bridge.so",
+      "plan": "copy existing exact provider bytes with unchanged companion/source/license closure; rehash before/after; if unavailable rebuild from recorded source_dependencies then obtain new qualification, do not assume hash identity",
+      "current_retained_path": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/benchmark-work/native-rc-check-v1/paq-cix-worker-v2-output/lib/libcix_paq_v216_bridge.so",
+      "current_retained_sha256_verified": true,
+      "current_original_layout_loader_unresolved": []
+    },
+    {
+      "environment_variable": "CIX_RUNTIME_PAQ_JOINT_DISCOUNT_BRIDGE",
+      "original_verified_path": "/home/user/src/colour-index-compression/benchmark-work/native-rc-check-v1/paq-cix-worker-v2-output/lib/libcix_paq_joint_discount_bridge.so",
+      "sha256": "8e8b74a7037654bf26d3a2d1c587ab3ff0d2028db68f4a48c387e8a2b925a597",
+      "proposed_external_path": "/home/user/data/cix/providers/bd9741e579ca749ac4da77ed23a7ec48a8e034b21b5d8f26671285fac25755a1/lib/libcix_paq_joint_discount_bridge.so",
+      "plan": "copy existing exact provider bytes with unchanged companion/source/license closure; rehash before/after; if unavailable rebuild from recorded source_dependencies then obtain new qualification, do not assume hash identity",
+      "current_retained_path": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/benchmark-work/native-rc-check-v1/paq-cix-worker-v2-output/lib/libcix_paq_joint_discount_bridge.so",
+      "current_retained_sha256_verified": true,
+      "current_original_layout_loader_unresolved": []
+    },
+    {
+      "environment_variable": "CIX_RUNTIME_PAQ_STORE_STATE_BRIDGE",
+      "original_verified_path": "/home/user/src/colour-index-compression/benchmark-work/native-rc-check-v1/paq-cix-worker-v2-output/lib/libcix_paq_store_state_bridge.so",
+      "sha256": "57bba97ddbe7d1cde36625a88060f7b2ee06a095d8e0966658b38d05bcb598b2",
+      "proposed_external_path": "/home/user/data/cix/providers/bd9741e579ca749ac4da77ed23a7ec48a8e034b21b5d8f26671285fac25755a1/lib/libcix_paq_store_state_bridge.so",
+      "plan": "copy existing exact provider bytes with unchanged companion/source/license closure; rehash before/after; if unavailable rebuild from recorded source_dependencies then obtain new qualification, do not assume hash identity",
+      "current_retained_path": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/benchmark-work/native-rc-check-v1/paq-cix-worker-v2-output/lib/libcix_paq_store_state_bridge.so",
+      "current_retained_sha256_verified": true,
+      "current_original_layout_loader_unresolved": []
+    },
+    {
+      "environment_variable": "CIX_RUNTIME_JXL_BRIDGE",
+      "original_verified_path": "/home/user/src/colour-index-compression/benchmark-work/native-rc-check-v1/jxl-prefix-v3/lib/libcix_jxl_bridge.so",
+      "sha256": "06557f893f26ce312b97e5e5755d6365046c1616f66a45b3de140fcf04e19b4b",
+      "proposed_external_path": "/home/user/data/cix/providers/bd9741e579ca749ac4da77ed23a7ec48a8e034b21b5d8f26671285fac25755a1/lib/libcix_jxl_bridge.so",
+      "plan": "copy existing exact provider bytes with unchanged companion/source/license closure; rehash before/after; if unavailable rebuild from recorded source_dependencies then obtain new qualification, do not assume hash identity",
+      "current_retained_path": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/benchmark-work/native-rc-check-v1/jxl-prefix-v3/lib/libcix_jxl_bridge.so",
+      "current_retained_sha256_verified": true,
+      "current_original_layout_loader_unresolved": []
+    },
+    {
+      "environment_variable": "CIX_RUNTIME_SPATIAL_BRIDGE",
+      "original_verified_path": "/home/user/src/colour-index-compression/benchmark-work/native-rc-check-v1/spatial-prefix-v8/lib/libcix_spatial_bridge.so",
+      "sha256": "51636cb3cbd9830d3f869142915d9e86345909a98cc57f38c86f6bf0f15c31cf",
+      "proposed_external_path": "/home/user/data/cix/providers/bd9741e579ca749ac4da77ed23a7ec48a8e034b21b5d8f26671285fac25755a1/lib/libcix_spatial_bridge.so",
+      "plan": "copy existing exact provider bytes with unchanged companion/source/license closure; rehash before/after; if unavailable rebuild from recorded source_dependencies then obtain new qualification, do not assume hash identity",
+      "current_retained_path": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/benchmark-work/native-rc-check-v1/spatial-prefix-v8/lib/libcix_spatial_bridge.so",
+      "current_retained_sha256_verified": true,
+      "current_original_layout_loader_unresolved": []
+    },
+    {
+      "environment_variable": "CIX_RUNTIME_JXL_LIBRARY",
+      "original_verified_path": "/home/user/src/colour-index-compression/benchmark-work/native-rc-check-v1/jxl-prefix-v3/lib/libjxl.so.0.12.0",
+      "sha256": "57cf38e4920052bda1204636b179de9b2b4d79982b6dd45a414db2fe17b960b4",
+      "proposed_external_path": "/home/user/data/cix/providers/bd9741e579ca749ac4da77ed23a7ec48a8e034b21b5d8f26671285fac25755a1/lib/libjxl.so.0.12.0",
+      "plan": "copy existing exact provider bytes with unchanged companion/source/license closure; rehash before/after; if unavailable rebuild from recorded source_dependencies then obtain new qualification, do not assume hash identity",
+      "current_retained_path": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/benchmark-work/native-rc-check-v1/jxl-prefix-v3/lib/libjxl.so.0.12.0",
+      "current_retained_sha256_verified": true,
+      "current_original_layout_loader_unresolved": []
+    },
+    {
+      "environment_variable": "CIX_RUNTIME_JXL_THREADS_LIBRARY",
+      "original_verified_path": "/home/user/src/colour-index-compression/benchmark-work/native-rc-check-v1/jxl-prefix-v3/lib/libjxl_threads.so.0.12.0",
+      "sha256": "329b1b8a597d2345fa5b73fc75b820a22a8ed641f8899e4bd58c5a097379573c",
+      "proposed_external_path": "/home/user/data/cix/providers/bd9741e579ca749ac4da77ed23a7ec48a8e034b21b5d8f26671285fac25755a1/lib/libjxl_threads.so.0.12.0",
+      "plan": "copy existing exact provider bytes with unchanged companion/source/license closure; rehash before/after; if unavailable rebuild from recorded source_dependencies then obtain new qualification, do not assume hash identity",
+      "current_retained_path": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/benchmark-work/native-rc-check-v1/jxl-prefix-v3/lib/libjxl_threads.so.0.12.0",
+      "current_retained_sha256_verified": true,
+      "current_original_layout_loader_unresolved": []
+    },
+    {
+      "environment_variable": "CIX_RUNTIME_JXL_CMS_LIBRARY",
+      "original_verified_path": "/home/user/src/colour-index-compression/benchmark-work/native-rc-check-v1/jxl-prefix-v3/lib/libjxl_cms.so.0.12.0",
+      "sha256": "ed665d737095074fc802a5a920c2e2c1d9cd6062120093368192fb91689dbe4a",
+      "proposed_external_path": "/home/user/data/cix/providers/bd9741e579ca749ac4da77ed23a7ec48a8e034b21b5d8f26671285fac25755a1/lib/libjxl_cms.so.0.12.0",
+      "plan": "copy existing exact provider bytes with unchanged companion/source/license closure; rehash before/after; if unavailable rebuild from recorded source_dependencies then obtain new qualification, do not assume hash identity",
+      "current_retained_path": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/benchmark-work/native-rc-check-v1/jxl-prefix-v3/lib/libjxl_cms.so.0.12.0",
+      "current_retained_sha256_verified": true,
+      "current_original_layout_loader_unresolved": []
+    },
+    {
+      "environment_variable": "CIX_RUNTIME_BROTLIDEC_LIBRARY",
+      "original_verified_path": "/home/user/src/colour-index-compression/benchmark-work/native-rc-check-v1/jxl-prefix-v3/lib/libbrotlidec.so.1.2.0",
+      "sha256": "728d94276cc06b6643c16c541e4177db416901cc88bfa7d89bae9cc4ad7199ef",
+      "proposed_external_path": "/home/user/data/cix/providers/bd9741e579ca749ac4da77ed23a7ec48a8e034b21b5d8f26671285fac25755a1/lib/libbrotlidec.so.1.2.0",
+      "plan": "copy existing exact provider bytes with unchanged companion/source/license closure; rehash before/after; if unavailable rebuild from recorded source_dependencies then obtain new qualification, do not assume hash identity",
+      "current_retained_path": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/benchmark-work/native-rc-check-v1/jxl-prefix-v3/lib/libbrotlidec.so.1.2.0",
+      "current_retained_sha256_verified": true,
+      "current_original_layout_loader_unresolved": []
+    },
+    {
+      "environment_variable": "CIX_RUNTIME_BROTLIENC_LIBRARY",
+      "original_verified_path": "/home/user/src/colour-index-compression/benchmark-work/native-rc-check-v1/jxl-prefix-v3/lib/libbrotlienc.so.1.2.0",
+      "sha256": "f0fc8b56a00c29e37c31ece498643963309c6420550eddf54cc5e4cdb26ae31c",
+      "proposed_external_path": "/home/user/data/cix/providers/bd9741e579ca749ac4da77ed23a7ec48a8e034b21b5d8f26671285fac25755a1/lib/libbrotlienc.so.1.2.0",
+      "plan": "copy existing exact provider bytes with unchanged companion/source/license closure; rehash before/after; if unavailable rebuild from recorded source_dependencies then obtain new qualification, do not assume hash identity",
+      "current_retained_path": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/benchmark-work/native-rc-check-v1/jxl-prefix-v3/lib/libbrotlienc.so.1.2.0",
+      "current_retained_sha256_verified": true,
+      "current_original_layout_loader_unresolved": []
+    },
+    {
+      "environment_variable": "CIX_RUNTIME_BROTLICOMMON_LIBRARY",
+      "original_verified_path": "/home/user/src/colour-index-compression/benchmark-work/native-rc-check-v1/jxl-prefix-v3/lib/libbrotlicommon.so.1.2.0",
+      "sha256": "9c2b2dde573d55e29fc627eb6e3ac6a77ec9a4b5e059875885a17920a5fc36c0",
+      "proposed_external_path": "/home/user/data/cix/providers/bd9741e579ca749ac4da77ed23a7ec48a8e034b21b5d8f26671285fac25755a1/lib/libbrotlicommon.so.1.2.0",
+      "plan": "copy existing exact provider bytes with unchanged companion/source/license closure; rehash before/after; if unavailable rebuild from recorded source_dependencies then obtain new qualification, do not assume hash identity",
+      "current_retained_path": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/benchmark-work/native-rc-check-v1/jxl-prefix-v3/lib/libbrotlicommon.so.1.2.0",
+      "current_retained_sha256_verified": true,
+      "current_original_layout_loader_unresolved": []
+    },
+    {
+      "environment_variable": "CIX_RUNTIME_CHARLS_LIBRARY",
+      "original_verified_path": "/home/user/src/colour-index-compression/benchmark-work/native-rc-check-v1/codec-sdk-v1/prefix/usr/lib/x86_64-linux-gnu/libcharls.so.2.4.2",
+      "sha256": "6fc5859988357c676d874fa98509445b8a8c8eee4eac533b5ae3eb884e0b858c",
+      "proposed_external_path": "/home/user/data/cix/providers/bd9741e579ca749ac4da77ed23a7ec48a8e034b21b5d8f26671285fac25755a1/lib/libcharls.so.2.4.2",
+      "plan": "copy existing exact provider bytes with unchanged companion/source/license closure; rehash before/after; if unavailable rebuild from recorded source_dependencies then obtain new qualification, do not assume hash identity",
+      "current_retained_path": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/benchmark-work/native-rc-check-v1/codec-sdk-v1/prefix/usr/lib/x86_64-linux-gnu/libcharls.so.2.4.2",
+      "current_retained_sha256_verified": true,
+      "current_original_layout_loader_unresolved": []
+    },
+    {
+      "environment_variable": "CIX_RUNTIME_OPENJPEG_LIBRARY",
+      "original_verified_path": "/home/user/src/colour-index-compression/benchmark-work/native-rc-check-v1/codec-sdk-v1/prefix/usr/lib/x86_64-linux-gnu/libopenjp2.so.2.5.0",
+      "sha256": "19906c0334e8db2137912f83cceed5a03d954a9c12d9781901a9a27f92ce1c4d",
+      "proposed_external_path": "/home/user/data/cix/providers/bd9741e579ca749ac4da77ed23a7ec48a8e034b21b5d8f26671285fac25755a1/lib/libopenjp2.so.2.5.0",
+      "plan": "copy existing exact provider bytes with unchanged companion/source/license closure; rehash before/after; if unavailable rebuild from recorded source_dependencies then obtain new qualification, do not assume hash identity",
+      "current_retained_path": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/benchmark-work/native-rc-check-v1/codec-sdk-v1/prefix/usr/lib/x86_64-linux-gnu/libopenjp2.so.2.5.0",
+      "current_retained_sha256_verified": true,
+      "current_original_layout_loader_unresolved": []
+    }
+  ],
+  "paq_binaries": [
+    {
+      "name": "v215",
+      "original_source": "benchmark-work/references/paq8px-v215/paq8px-215",
+      "original_binary": "benchmark-work/references/paq8px-v215/build-local/paq8px",
+      "expected_sha256": "b982f1e8307d6c38e8febc6415901fafcc2e84a14d51e0af7c5cbbe6322778e7",
+      "proposed_stage_path": "/home/user/data/cix/builds/2212daa2f4fc44d123194dcef1e8734132bf8345/paq/bin/paq8px-v215",
+      "plan": "copy immutable existing binary only if expected SHA256 and complete source/license provenance verified; otherwise rebuild pinned source and separately qualify resulting digest",
+      "current_retained_path": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/benchmark-work/references/paq8px-v215/build-local/paq8px",
+      "current_retained_sha256_verified": true
+    },
+    {
+      "name": "v216",
+      "original_source": "benchmark-work/references/paq8px-v216/paq8px-216",
+      "original_binary": "benchmark-work/references/paq8px-v216/build-local/paq8px",
+      "expected_sha256": "4fd7b3e768917a665ee4b91c6df3af1d22f540f7ff5beefe7fec689a8db182cc",
+      "proposed_stage_path": "/home/user/data/cix/builds/2212daa2f4fc44d123194dcef1e8734132bf8345/paq/bin/paq8px-v216",
+      "plan": "copy immutable existing binary only if expected SHA256 and complete source/license provenance verified; otherwise rebuild pinned source and separately qualify resulting digest",
+      "current_retained_path": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/benchmark-work/references/paq8px-v216/build-local/paq8px",
+      "current_retained_sha256_verified": true
+    },
+    {
+      "name": "joint-discount",
+      "original_source": "benchmark-work/references/paq8px-cix-joint-discount/source",
+      "original_binary": "benchmark-work/references/paq8px-cix-joint-discount/build-local/paq8px",
+      "expected_sha256": "7f8a4605eca962cd6015839922afb2f2f7dd669d597921c216919aaf620e8b5a",
+      "proposed_stage_path": "/home/user/data/cix/builds/2212daa2f4fc44d123194dcef1e8734132bf8345/paq/bin/paq8px-joint-discount",
+      "plan": "copy immutable existing binary only if expected SHA256 and complete source/license provenance verified; otherwise rebuild pinned source and separately qualify resulting digest",
+      "current_retained_path": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/benchmark-work/references/paq8px-cix-joint-discount/build-local/paq8px",
+      "current_retained_sha256_verified": true
+    },
+    {
+      "name": "store-state",
+      "original_source": "benchmark-work/references/paq8px-cix-store-state/source",
+      "original_binary": "benchmark-work/references/paq8px-cix-store-state/build-local/paq8px",
+      "expected_sha256": "6b815f63502c515a95654df316deb30b6a050fbee1293897f4e643c54843212b",
+      "proposed_stage_path": "/home/user/data/cix/builds/2212daa2f4fc44d123194dcef1e8734132bf8345/paq/bin/paq8px-store-state",
+      "plan": "copy immutable existing binary only if expected SHA256 and complete source/license provenance verified; otherwise rebuild pinned source and separately qualify resulting digest",
+      "current_retained_path": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/benchmark-work/references/paq8px-cix-store-state/build-local/paq8px",
+      "current_retained_sha256_verified": true
+    }
+  ],
+  "native": {
+    "source_commit": "2212daa2f4fc44d123194dcef1e8734132bf8345",
+    "expected_older_dist_artifact": "not adopted: dist/native-release.json is bound to250fe490+dirty source, not current main",
+    "plan": "rebuild exact reviewed migrated candidate outside repository with CARGO_TARGET_DIR=/home/user/data/cix/builds/<candidatecommit>/cargo-target; record nativebinary SHA256/flags/toolchain/dependency closure, then stage --native-bin-dir; no build performed",
+    "preserve_config": "Cargo.lock/Cargo.toml/build.rs and14native sources already allowlisted"
+  },
+  "python": {
+    "source_environment": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/.venv",
+    "source_present": true,
+    "destination": "/home/user/data/cix/envs/python312/2212daa2f4fc44d123194dcef1e8734132bf8345",
+    "required_versions": {
+      "python": "3.12.3; interpreter SHA256 e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+      "numpy": "2.5.3",
+      "imagecodecs": "2026.8.16",
+      "Brotli": "1.2.0"
+    },
+    "required_components": [
+      "numpy",
+      "numpy.libs",
+      "numpy-2.5.3.dist-info",
+      "imagecodecs",
+      "imagecodecs.libs",
+      "imagecodecs-2026.8.16.dist-info",
+      "_brotli.cpython-312-x86_64-linux-gnu.so",
+      "brotli.py",
+      "brotli-1.2.0.dist-info"
+    ],
+    "plan": "custodian identifies preserved verified host environment or provisions exact versioned wheels from approved source; must bind interpreter/wheel/native-library digests and actual stdlib/ELF closure before staging. Resolver/stager path settings prepared; no install or environment copying executed",
+    "blocker": "Final external environment binding and staged-runtime qualification pending; preserved original environment is present and identity checked",
+    "verified_selected_identity": {
+      "python": {
+        "executable": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/.venv/bin/python3",
+        "version": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+        "version_info": [
+          3,
+          12,
+          3
+        ],
+        "prefix": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/.venv",
+        "base_prefix": "/usr",
+        "stdlib": "/usr/lib/python3.12",
+        "purelib": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/.venv/lib/python3.12/site-packages",
+        "platlib": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/.venv/lib/python3.12/site-packages",
+        "environment": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/.venv",
+        "requested_executable": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/.venv/bin/python3",
+        "resolved_executable": "/usr/bin/python3.12",
+        "executable_sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+        "identity_scope": "Selected interpreter, prefix, package metadata locations and versions verified; full environment/stdlib/ELF closure is not established by this probe.",
+        "host_pinned_limitation": "The staged interpreter and standard library remain host-pinned; this is a qualified-host stage, not a portable Python distribution."
+      },
+      "packages": {
+        "numpy": "2.5.3",
+        "imagecodecs": "2026.8.16",
+        "Brotli": "1.2.0"
+      },
+      "package_origins": {
+        "numpy": {
+          "version": "2.5.3",
+          "location": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/.venv/lib/python3.12/site-packages"
+        },
+        "imagecodecs": {
+          "version": "2026.8.16",
+          "location": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/.venv/lib/python3.12/site-packages"
+        },
+        "Brotli": {
+          "version": "1.2.0",
+          "location": "/home/user/src/cix-approved-migration/quarantine/canonical-worktree-20261008/worktree/.venv/lib/python3.12/site-packages"
+        }
+      }
+    }
+  },
+  "evidence": {
+    "synthetic_unit_tests": "test_hutter_matrix_evidence creates its own tmp_path hierarchy; no excluded historical input required, no rewrite",
+    "real_r_and_d_collection": "collect(root) accepts explicit root; custodian points real evidence invocation at /home/user/data/cix/evidence/source-commit/2212daa2f4fc44d123194dcef1e8734132bf8345 with original docs/research relative layout and tree/blob index; do not silently reinterpret old receipts",
+    "source_tree_manifest": "prior classified-inventory.json contains exact tracked path/blob/size index; preserve externally before source retirement",
+    "copies_or_research_runs": false
+  },
+  "source_dependencies": [
+    {
+      "component": "PAQ v215/v216/joint-discount/store-state bridges",
+      "identity": "Selected bridge hashes are from runtime-closure-v2; upstream source paths and baseline executable hashes are recorded in runtime/backend-sources.json.",
+      "license_expression": "README declares GPL version 2 or later; staged GPL-2 text is bound by gpl2_text. This records texts only, not a legal conclusion.",
+      "notice_reference": "Each selected source README plus staged third_party/paq/COPYING.GPL-2.0 and SOURCE-IDENTITY.json; public release notices remain a separate RC45 review item.",
+      "provisioning": "Engineering staging copies exact selected unchanged roots, README identities, per-file receipt hashes, and GPL-2 text; release closure still requires final notice/legal review."
+    },
+    {
+      "component": "libjxl 0.12.0 bridge and JXL/Brotli companions",
+      "identity": "Selected paths/hashes are runtime-closure-v2 inputs; libjxl reference tree is benchmark-work/references/libjxl-v0.12.0.",
+      "license_expression": "Local libjxl and skcms licence files are BSD-3-Clause text; local Brotli licence file is MIT text; Highway licence file is Apache-2.0 text. This is source-text attribution, not a legal determination.",
+      "notice_reference": "benchmark-work/native-rc-check-v1/jxl-build-v1/LICENSE.jpeg-xl, LICENSE.skcms, LICENSE.brotli, and LICENSE.highway.",
+      "provisioning": "Engineering-only selected artifacts. A release closure must ship required notices/source or bind exact distribution packages and their redistribution terms."
+    },
+    {
+      "component": "CharLS 2.4.2 and OpenJPEG 2.5.0 spatial companions",
+      "identity": "Selected paths/hashes are runtime-closure-v2 inputs from codec-sdk-v1 prefix.",
+      "license_expression": "CharLS Debian copyright declares BSD-3-Clause; OpenJPEG Debian copyright records multiple BSD-family file notices. This is source-text attribution, not a legal determination.",
+      "notice_reference": "benchmark-work/native-rc-check-v1/codec-sdk-v1/prefix/usr/share/doc/libcharls-dev/copyright and libopenjp2-7-dev/copyright.",
+      "provisioning": "Engineering-only selected artifacts. Release packaging needs selected source/package provenance and complete required notices."
+    }
+  ],
+  "provider_prefix": {
+    "external_relative": "providers/bd9741e579ca749ac4da77ed23a7ec48a8e034b21b5d8f26671285fac25755a1",
+    "identity": "SHA256 of exact accepted selected-provider-closure.json",
+    "companion_policy": "preserve original basenames, symlinks and complete companion/source/license layout under this immutable prefix; object digests are transfer verification keys, not renamed shared-library filenames. Native loader dependency resolution must be separately qualified before staging."
+  }
+}

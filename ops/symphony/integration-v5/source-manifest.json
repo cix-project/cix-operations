@@ -1,0 +1,41 @@
+{
+  "schema": "cix-symphony-v5-integration-unit-v1",
+  "official_symphony_base": "1c0fb6c8e8ef9031a2c861e62af5f9e66cee39cb",
+  "accepted_patch_chain": [
+    {
+      "name": "accepted_native_extension",
+      "path": "patches/01-accepted_native_extension.patch",
+      "sha256": "511039ec3e8258437d2d3ccda2e697cf5f90ca698da855532a3ddacd1dce65ec"
+    },
+    {
+      "name": "frozen_v2_native",
+      "path": "patches/02-frozen_v2_native.patch",
+      "sha256": "85d82b6bad8415d6749c82087bcc5d075fcd56b3f48b9c065fa545f8915e8c54"
+    },
+    {
+      "name": "v3_production_delta",
+      "path": "patches/03-v3_production_delta.patch",
+      "sha256": "bd700eaa1afb11cef693afdf2901d73e1dedbd05ed1363acdd5c1226d16696a4"
+    },
+    {
+      "name": "v3_test_delta",
+      "path": "patches/04-v3_test_delta.patch",
+      "sha256": "8f5113b6a4747e36335b310a226fd19719b7a8c31df0d04c51876426951d0310"
+    },
+    {
+      "name": "v4_test_delta",
+      "path": "patches/05-v4_test_delta.patch",
+      "sha256": "2da1b9165ed998637c62fd5a6d1e3d6f9c7af2e02789bce1fec571a3b7baa825"
+    },
+    {
+      "name": "v5_test_delta",
+      "path": "patches/06-v5_test_delta.patch",
+      "sha256": "5348a96cfcaea3534ef998a226454a427b31f80a09e9a33e279abdc161ccdbf2"
+    }
+  ],
+  "retained_v2_assembly_provenance": "Existing local-integration-v2 verified assembly; first two patches reversed/reapplied, then v3-v5 applied in order",
+  "independent_acceptance": "Existing same reviewer v5 PASS; integrated candidate qualification pending",
+  "startup_compatibility": "Accepted product ops/symphony/startup-compatibility preserved separately; not silently composed into this unit",
+  "activation": "NOT_ATTEMPTED",
+  "workload_gate": "CLOSED"
+}

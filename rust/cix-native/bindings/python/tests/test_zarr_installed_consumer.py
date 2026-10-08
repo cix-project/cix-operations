@@ -11,10 +11,11 @@ from pathlib import Path
 import subprocess
 import sys
 
-import numpy as np
-import numcodecs
 import pytest
-import zarr
+
+np = pytest.importorskip("numpy")
+numcodecs = pytest.importorskip("numcodecs")
+zarr = pytest.importorskip("zarr")
 
 from cix_native import NativeError
 from cix_native.integrations.numcodecs import CODEC_ID, CIXNativeCodec, register_numcodecs
@@ -26,8 +27,12 @@ from cix_native.integrations.zarr_v3 import (
 
 @pytest.fixture
 def library() -> Path:
-    path = Path(os.environ['CIX_NATIVE_LIBRARY'])
-    assert path.is_absolute() and path.is_file()
+    value = os.environ.get("CIX_NATIVE_LIBRARY")
+    if not value:
+        pytest.skip("requires qualified installed CIX_NATIVE_LIBRARY")
+    path = Path(value)
+    if not path.is_absolute() or not path.is_file():
+        pytest.skip("CIX_NATIVE_LIBRARY must name an installed absolute library")
     assert zarr.__version__ == '3.1.3'
     assert numcodecs.__version__ == '0.16.3'
     register_numcodecs(path)

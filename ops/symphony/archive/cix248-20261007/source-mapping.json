@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "issue": "CIX-260",
+  "labels": [
+    "HISTORICAL_SUPERSEDED_SOURCE_CUSTODY",
+    "NONEXECUTING",
+    "NONACTIVATION"
+  ],
+  "files": [
+    {
+      "historical_origin": "/home/user/src/cix-approved-migration/cix245-runtime-binding/build-runtime.py",
+      "historical_target": "ops/symphony/approved-primary/binding/build-runtime.py",
+      "retained_source": "/home/user/.local/share/cix/retained-output/legacy-source-layout/cix-approved-migration/retained-output/CIX-248/output/ops/symphony/approved-primary/binding/build-runtime.py",
+      "archive_destination": "ops/symphony/archive/cix248-20261007/binding/build-runtime.py",
+      "bytes": 2539,
+      "sha256": "15711a81053722de07445244f994113c512f54544ccea94ed4cd366f35f51137"
+    },
+    {
+      "historical_origin": "/home/user/src/cix-approved-migration/cix245-runtime-binding/compile.exs",
+      "historical_target": "ops/symphony/approved-primary/binding/compile.exs",
+      "retained_source": "/home/user/.local/share/cix/retained-output/legacy-source-layout/cix-approved-migration/retained-output/CIX-248/output/ops/symphony/approved-primary/binding/compile.exs",
+      "archive_destination": "ops/symphony/archive/cix248-20261007/binding/compile.exs",
+      "bytes": 1668,
+      "sha256": "ccfe070935ecdc572a0c2849d42bd38d7add8586443a1ce43ef9afd660210591"
+    },
+    {
+      "historical_origin": "/home/user/src/cix-approved-migration/cix245-runtime-binding/runtime-pins.json",
+      "historical_target": "ops/symphony/approved-primary/binding/runtime-pins.json",
+      "retained_source": "/home/user/.local/share/cix/retained-output/legacy-source-layout/cix-approved-migration/retained-output/CIX-248/output/ops/symphony/approved-primary/binding/runtime-pins.json",
+      "archive_destination": "ops/symphony/archive/cix248-20261007/binding/runtime-pins.json",
+      "bytes": 227345,
+      "sha256": "3b4cde22867d0d0fb3a11522593e4e54e4a9b402e32556c4fe7b1211db991ec8"
+    },
+    {
+      "historical_origin": "/home/user/src/cix-approved-migration/cix245-runtime-binding/service/WORKFLOW.active.md",
+      "historical_target": "ops/symphony/approved-primary/binding/service/WORKFLOW.active.md",
+      "retained_source": "/home/user/.local/share/cix/retained-output/legacy-source-layout/cix-approved-migration/retained-output/CIX-248/output/ops/symphony/approved-primary/binding/service/WORKFLOW.active.md",
+      "archive_destination": "ops/symphony/archive/cix248-20261007/binding/service/WORKFLOW.active.md",
+      "bytes": 7748,
+      "sha256": "79f1bb5f84be6548a4afada5772ef647ee605710532d3fc4585b40a59af5c694"
+    },
+    {
+      "historical_origin": "/home/user/src/cix-approved-migration/cix245-runtime-binding/service/cix-symphony-primary.service",
+      "historical_target": "ops/symphony/approved-primary/binding/service/cix-symphony-primary.service",
+      "retained_source": "/home/user/.local/share/cix/retained-output/legacy-source-layout/cix-approved-migration/retained-output/CIX-248/output/ops/symphony/approved-primary/binding/service/cix-symphony-primary.service",
+      "archive_destination": "ops/symphony/archive/cix248-20261007/binding/service/cix-symphony-primary.service",
+      "bytes": 1074,
+      "sha256": "c5cdad742e5a277e776c72342121205968df54cccf6f4095aaab8736147072c7"
+    },
+    {
+      "historical_origin": "/home/user/src/cix-approved-migration/cix245-runtime-binding/service/config-pins.json",
+      "historical_target": "ops/symphony/approved-primary/binding/service/config-pins.json",
+      "retained_source": "/home/user/.local/share/cix/retained-output/legacy-source-layout/cix-approved-migration/retained-output/CIX-248/output/ops/symphony/approved-primary/binding/service/config-pins.json",
+      "archive_destination": "ops/symphony/archive/cix248-20261007/binding/service/config-pins.json",
+      "bytes": 763,
+      "sha256": "a0a0ebd0e68496adf0b0d5ebab24dc5538e67e32d2bd60cd5c9f85a6866c0841"
+    },
+    {
+      "historical_origin": "/home/user/src/cix-approved-migration/cix245-runtime-binding/service/runtime-pins.json",
+      "historical_target": "ops/symphony/approved-primary/binding/service/runtime-pins.json",
+      "retained_source": "/home/user/.local/share/cix/retained-output/legacy-source-layout/cix-approved-migration/retained-output/CIX-248/output/ops/symphony/approved-primary/binding/service/runtime-pins.json",
+      "archive_destination": "ops/symphony/archive/cix248-20261007/binding/service/runtime-pins.json",
+      "bytes": 227345,
+      "sha256": "3b4cde22867d0d0fb3a11522593e4e54e4a9b402e32556c4fe7b1211db991ec8"
+    },
+    {
+      "historical_origin": "/home/user/src/cix-approved-migration/cix245-runtime-binding/service/service-start.sh",
+      "historical_target": "ops/symphony/approved-primary/binding/service/service-start.sh",
+      "retained_source": "/home/user/.local/share/cix/retained-output/legacy-source-layout/cix-approved-migration/retained-output/CIX-248/output/ops/symphony/approved-primary/binding/service/service-start.sh",
+      "archive_destination": "ops/symphony/archive/cix248-20261007/binding/service/service-start.sh",
+      "bytes": 829,
+      "sha256": "a3e1aee87c5bf88bc55855058f1a566a65c2833dbbee91c7e679a4b7959c2fd8"
+    },
+    {
+      "historical_origin": "/home/user/src/cix-approved-migration/cix245-runtime-binding/service/verify-runtime.py",
+      "historical_target": "ops/symphony/approved-primary/binding/service/verify-runtime.py",
+      "retained_source": "/home/user/.local/share/cix/retained-output/legacy-source-layout/cix-approved-migration/retained-output/CIX-248/output/ops/symphony/approved-primary/binding/service/verify-runtime.py",
+      "archive_destination": "ops/symphony/archive/cix248-20261007/binding/service/verify-runtime.py",
+      "bytes": 1406,
+      "sha256": "351ea2e0aa17a9d851f0f6f502e11867bf9bd8604b8be424d59f36e64ed6138c"
+    },
+    {
+      "historical_origin": "/home/user/src/cix-approved-migration/cix245-runtime-binding/service/verify-system-placement.py",
+      "historical_target": "ops/symphony/approved-primary/binding/service/verify-system-placement.py",
+      "retained_source": "/home/user/.local/share/cix/retained-output/legacy-source-layout/cix-approved-migration/retained-output/CIX-248/output/ops/symphony/approved-primary/binding/service/verify-system-placement.py",
+      "archive_destination": "ops/symphony/archive/cix248-20261007/binding/service/verify-system-placement.py",
+      "bytes": 1715,
+      "sha256": "f4386abbb8cd30f3c979dbf5ab29c58def03eeb7a09d4a5f5035ef365743a952"
+    },
+    {
+      "historical_origin": "/home/user/src/cix-approved-migration/workspace-successor-preparation/prepare_workspace.py",
+      "historical_target": "ops/symphony/approved-primary/workspace/prepare_workspace.py",
+      "retained_source": "/home/user/.local/share/cix/retained-output/legacy-source-layout/cix-approved-migration/retained-output/CIX-248/output/ops/symphony/approved-primary/workspace/prepare_workspace.py",
+      "archive_destination": "ops/symphony/archive/cix248-20261007/workspace/prepare_workspace.py",
+      "bytes": 3371,
+      "sha256": "a7c71d455f6a4ebf2d6aad5e12d98c4e4cb02bd6325fa2fe9f076d5fc82140c5"
+    },
+    {
+      "historical_origin": "/home/user/src/cix-approved-migration/workspace-successor-preparation/HOOK-INTEGRATION.md",
+      "historical_target": "ops/symphony/approved-primary/workspace/HOOK-INTEGRATION.md",
+      "retained_source": "/home/user/.local/share/cix/retained-output/legacy-source-layout/cix-approved-migration/retained-output/CIX-248/output/ops/symphony/approved-primary/workspace/HOOK-INTEGRATION.md",
+      "archive_destination": "ops/symphony/archive/cix248-20261007/workspace/HOOK-INTEGRATION.md",
+      "bytes": 3824,
+      "sha256": "a60813080e9ddf1523b31799c60d281d75f737581724e0dd454c6a405faeaf37"
+    },
+    {
+      "historical_origin": "/home/user/src/cix-approved-migration/workspace-successor-preparation/manifest.json",
+      "historical_target": "ops/symphony/approved-primary/workspace/manifest.json",
+      "retained_source": "/home/user/.local/share/cix/retained-output/legacy-source-layout/cix-approved-migration/retained-output/CIX-248/output/ops/symphony/approved-primary/workspace/manifest.json",
+      "archive_destination": "ops/symphony/archive/cix248-20261007/workspace/manifest.json",
+      "bytes": 1192,
+      "sha256": "bacabc83cfcd02af97256d007ba9cf46dcb38ca90e2d9e12b926994c4c5451d0"
+    }
+  ],
+  "logical_payload_bytes": 480819,
+  "historical_provenance": {
+    "candidate": "e8c9035197d5ad72b38bbfb43138312232900700",
+    "tree": "f623408206d44721518f7a4c3382929f44fb26da",
+    "base": "2212daa2f4fc44d123194dcef1e8734132bf8345",
+    "mapping_sha256": "ce56e1761cc4de48fa0a1989f0f450cc0ea26894855d5c2d523a6ce0e2ba1413",
+    "envelope_sha256": "4c7e9bf7ec84a2d77c7347094a643e7860454f0ff3b3dd9aef5ed99d8478b697",
+    "custody_sha256": "fc8ed5853206cd7813ad9e0970ae1c7681eb0a91ea3edba2706f542d8731d068",
+    "qualification_receipt_sha256": "58ca2d176e2b089de143f367916cebbd659a5b7a5558395556b4a7419d78eb6f",
+    "runtime_qualification": "HISTORICAL_ONLY_NOT_REPLAYED"
+  },
+  "original_publication": {
+    "issue": "CIX-248",
+    "status": "BLOCKED_DURABLE_FAILURE_HOLD",
+    "denial_comment": "7e3973e5-09ee-43ee-b7c0-5b884291f1a1",
+    "route": "historical gh operational publication",
+    "retry": false,
+    "old_repository": "https://github.com/maldous/colour-index-compression.git"
+  },
+  "acceptance": {
+    "unchanged_bytes": "CIX-249",
+    "record": "6b8ed4c2-bd4d-4ee4-9149-40162090752a",
+    "new_mapping_candidate": "PENDING_SAME_AFFECTED_REVIEW_AFTER_STOP"
+  },
+  "current": {
+    "repository": "https://github.com/cix-project/cix-operations",
+    "source_successors": [
+      "ops/symphony/primary/prepare_workspace.py",
+      "ops/symphony/primary/runtime-binding-preparation",
+      "ops/symphony/primary-successor/derive-runtime-v2.py",
+      "ops/symphony/primary-successor/service"
+    ],
+    "live_workflow": "b49cd249 (owner supplied, untouched, not requalified)",
+    "live_pins": "ff5b0335 (owner supplied, untouched, not requalified)"
+  },
+  "duplicate_runtime_pins": "Both historical entries deliberately retained for exact 13-entry mapping"
+}

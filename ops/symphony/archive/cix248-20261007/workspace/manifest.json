@@ -1,0 +1,34 @@
+{
+  "status": "PREPARED_UNRUN",
+  "static_python_ast": "PASS",
+  "clone_or_runtime_execution": false,
+  "local_observed_accepted_main": "b3befbebff1db7845c10b981f846c25fcf5c959b",
+  "local_observed_tree": "34f6b1ba7afd9cc9743499dec997b2593cd76f54",
+  "preparation_files": {
+    "prepare_workspace.py": {
+      "sha256": "a7c71d455f6a4ebf2d6aad5e12d98c4e4cb02bd6325fa2fe9f076d5fc82140c5",
+      "bytes": 3371
+    },
+    "HOOK-INTEGRATION.md": {
+      "sha256": "a60813080e9ddf1523b31799c60d281d75f737581724e0dd454c6a405faeaf37",
+      "bytes": 3824
+    }
+  },
+  "read_only_input_pins": {
+    "config/iris-preparation/prepare_workspace.py": {
+      "sha256": "0d392cfd58dd1043f79574133255271a9f7da88acca6c5fa21af6ffbabf96143",
+      "bytes": 2244
+    },
+    "successor-preparation/service/WORKFLOW.active.md": {
+      "sha256": "48be1cebf1c3964d3371fe5f578b8c50cb2c38fe95d0aece4b947b1f5261346e",
+      "bytes": 7881
+    },
+    "native-source/elixir/lib/symphony_elixir/workspace.ex": {
+      "sha256": "b72132293f572fa0c7caa38adda941452072e8639f2c39b4c8a569d69084c6e5",
+      "bytes": 18395
+    }
+  },
+  "affected_review_corrections": [
+    "resume requires exact non-bare checkout root"
+  ]
+}

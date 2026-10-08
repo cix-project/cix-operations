@@ -1,0 +1,1104 @@
+{
+  "schema": "cix-external-inputs-v1",
+  "source_commit": "2212daa2f4fc44d123194dcef1e8734132bf8345",
+  "default_data_root": "/home/user/data/cix",
+  "inputs": {
+    "fixture:address_relations/ambiguous_source.bin": {
+      "kind": "fixture",
+      "size": 1224,
+      "git_blob": "63876f13c5381ebd9c163cfbd503c5abf85aeb34",
+      "source_path": "rust/cix-native/tests/fixtures/address_relations/ambiguous_source.bin",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/address_relations/ambiguous_source.bin"
+    },
+    "fixture:address_relations/ambiguous_symbol_load_mode2.raw": {
+      "kind": "fixture",
+      "size": 1339,
+      "git_blob": "6758894ed55f11d595e0b47278c2522d552a1603",
+      "source_path": "rust/cix-native/tests/fixtures/address_relations/ambiguous_symbol_load_mode2.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/address_relations/ambiguous_symbol_load_mode2.raw"
+    },
+    "fixture:address_relations/manifest.json": {
+      "kind": "fixture",
+      "size": 1341,
+      "git_blob": "c704a5653593af99caad23ac7ad5c188ec8bf68a",
+      "source_path": "rust/cix-native/tests/fixtures/address_relations/manifest.json",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/address_relations/manifest.json"
+    },
+    "fixture:address_relations/pdata_mode1.raw": {
+      "kind": "fixture",
+      "size": 1329,
+      "git_blob": "812fdbd6102240abf8b19073335025cd1eada7c6",
+      "source_path": "rust/cix-native/tests/fixtures/address_relations/pdata_mode1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/address_relations/pdata_mode1.raw"
+    },
+    "fixture:address_relations/pdata_symbols_mode1.raw": {
+      "kind": "fixture",
+      "size": 1337,
+      "git_blob": "23c7b249031a82fddc5ab0ad8b704dbd0d29b05b",
+      "source_path": "rust/cix-native/tests/fixtures/address_relations/pdata_symbols_mode1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/address_relations/pdata_symbols_mode1.raw"
+    },
+    "fixture:address_relations/pointer_delta_mode5.raw": {
+      "kind": "fixture",
+      "size": 1298,
+      "git_blob": "d27098beba6978c10bc463cee04b3ae3c37342c5",
+      "source_path": "rust/cix-native/tests/fixtures/address_relations/pointer_delta_mode5.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/address_relations/pointer_delta_mode5.raw"
+    },
+    "fixture:address_relations/section_mode4.raw": {
+      "kind": "fixture",
+      "size": 1315,
+      "git_blob": "77f0ab0b56854b150a0a7d9801b5ea12e02594d4",
+      "source_path": "rust/cix-native/tests/fixtures/address_relations/section_mode4.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/address_relations/section_mode4.raw"
+    },
+    "fixture:address_relations/source.bin": {
+      "kind": "fixture",
+      "size": 1224,
+      "git_blob": "4c40267529745709b762aafcd3754c19fd2b8f84",
+      "source_path": "rust/cix-native/tests/fixtures/address_relations/source.bin",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/address_relations/source.bin"
+    },
+    "fixture:address_relations/symbol_load_mode2.raw": {
+      "kind": "fixture",
+      "size": 1331,
+      "git_blob": "afe831109162d47067f826740a45d8ec5d43bb3b",
+      "source_path": "rust/cix-native/tests/fixtures/address_relations/symbol_load_mode2.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/address_relations/symbol_load_mode2.raw"
+    },
+    "fixture:bounded_values/input.bin": {
+      "kind": "fixture",
+      "size": 196,
+      "git_blob": "87e9708d03f22de05ff41a347af8a6fd9f525285",
+      "source_path": "rust/cix-native/tests/fixtures/bounded_values/input.bin",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/bounded_values/input.bin"
+    },
+    "fixture:bounded_values/manifest.json": {
+      "kind": "fixture",
+      "size": 519,
+      "git_blob": "23ac91ceb645d0800c61d8080d38a514a91f2011",
+      "source_path": "rust/cix-native/tests/fixtures/bounded_values/manifest.json",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/bounded_values/manifest.json"
+    },
+    "fixture:bounded_values/mode1.raw": {
+      "kind": "fixture",
+      "size": 168,
+      "git_blob": "3c5c2b909fe25843469e28a394af614ddd9e4072",
+      "source_path": "rust/cix-native/tests/fixtures/bounded_values/mode1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/bounded_values/mode1.raw"
+    },
+    "fixture:bounded_values/mode2.raw": {
+      "kind": "fixture",
+      "size": 176,
+      "git_blob": "261977782c7040c6852e51552ea0fa9ae731c8e1",
+      "source_path": "rust/cix-native/tests/fixtures/bounded_values/mode2.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/bounded_values/mode2.raw"
+    },
+    "fixture:bounded_values/mode3.raw": {
+      "kind": "fixture",
+      "size": 177,
+      "git_blob": "37ace8755dcf0cdf2affdd1a6abed171919821f5",
+      "source_path": "rust/cix-native/tests/fixtures/bounded_values/mode3.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/bounded_values/mode3.raw"
+    },
+    "fixture:bounded_values/mode4.raw": {
+      "kind": "fixture",
+      "size": 176,
+      "git_blob": "7a15192a2c48a2e8387f0673481e08e96a5171ae",
+      "source_path": "rust/cix-native/tests/fixtures/bounded_values/mode4.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/bounded_values/mode4.raw"
+    },
+    "fixture:conditional_values/context3-coding0.raw": {
+      "kind": "fixture",
+      "size": 176,
+      "git_blob": "d28976aa14308af7c840b22285e14b9f272b59e4",
+      "source_path": "rust/cix-native/tests/fixtures/conditional_values/context3-coding0.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/conditional_values/context3-coding0.raw"
+    },
+    "fixture:conditional_values/input.bin": {
+      "kind": "fixture",
+      "size": 196,
+      "git_blob": "87e9708d03f22de05ff41a347af8a6fd9f525285",
+      "source_path": "rust/cix-native/tests/fixtures/conditional_values/input.bin",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/conditional_values/input.bin"
+    },
+    "fixture:conditional_values/manifest.json": {
+      "kind": "fixture",
+      "size": 388,
+      "git_blob": "eb6a9208b09825d20ea82c14e6cf20f4521559e3",
+      "source_path": "rust/cix-native/tests/fixtures/conditional_values/manifest.json",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/conditional_values/manifest.json"
+    },
+    "fixture:ecoff_relocated_reference/manifest.json": {
+      "kind": "fixture",
+      "size": 10503,
+      "git_blob": "e7444b80bf737f812fabfcda8a4c10e4958762a4",
+      "source_path": "rust/cix-native/tests/fixtures/ecoff_relocated_reference/manifest.json",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/ecoff_relocated_reference/manifest.json"
+    },
+    "fixture:ecoff_relocated_reference/mode0-shared0.raw": {
+      "kind": "fixture",
+      "size": 10344,
+      "git_blob": "ece8b3611728d178d84a0f574c446e56283c4dbf",
+      "source_path": "rust/cix-native/tests/fixtures/ecoff_relocated_reference/mode0-shared0.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/ecoff_relocated_reference/mode0-shared0.raw"
+    },
+    "fixture:ecoff_relocated_reference/mode0-shared1.raw": {
+      "kind": "fixture",
+      "size": 10344,
+      "git_blob": "413bc9a2d2e3c64d63f41fd44e7c65757d1b453d",
+      "source_path": "rust/cix-native/tests/fixtures/ecoff_relocated_reference/mode0-shared1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/ecoff_relocated_reference/mode0-shared1.raw"
+    },
+    "fixture:ecoff_relocated_reference/mode1-shared0.raw": {
+      "kind": "fixture",
+      "size": 10345,
+      "git_blob": "250db4b3a996a3da70ae72547c0a14ea180c001f",
+      "source_path": "rust/cix-native/tests/fixtures/ecoff_relocated_reference/mode1-shared0.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/ecoff_relocated_reference/mode1-shared0.raw"
+    },
+    "fixture:ecoff_relocated_reference/mode1-shared1.raw": {
+      "kind": "fixture",
+      "size": 10345,
+      "git_blob": "ca6ec8ed39dd2b57121d460fd1aab5b3fb95448f",
+      "source_path": "rust/cix-native/tests/fixtures/ecoff_relocated_reference/mode1-shared1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/ecoff_relocated_reference/mode1-shared1.raw"
+    },
+    "fixture:ecoff_relocated_reference/mode2-shared0.raw": {
+      "kind": "fixture",
+      "size": 10372,
+      "git_blob": "c1732e032f01fca973e55d5d8f6136f3c7117f7f",
+      "source_path": "rust/cix-native/tests/fixtures/ecoff_relocated_reference/mode2-shared0.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/ecoff_relocated_reference/mode2-shared0.raw"
+    },
+    "fixture:ecoff_relocated_reference/mode2-shared1.raw": {
+      "kind": "fixture",
+      "size": 10356,
+      "git_blob": "aae3a6135a9ef195946baf6a783d4fb05c2223c8",
+      "source_path": "rust/cix-native/tests/fixtures/ecoff_relocated_reference/mode2-shared1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/ecoff_relocated_reference/mode2-shared1.raw"
+    },
+    "fixture:ecoff_relocated_reference/mode3-shared0.raw": {
+      "kind": "fixture",
+      "size": 10369,
+      "git_blob": "eb84b9b1669c01e87c672a62f023029c8552bdab",
+      "source_path": "rust/cix-native/tests/fixtures/ecoff_relocated_reference/mode3-shared0.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/ecoff_relocated_reference/mode3-shared0.raw"
+    },
+    "fixture:ecoff_relocated_reference/mode3-shared1.raw": {
+      "kind": "fixture",
+      "size": 10354,
+      "git_blob": "2102b82c1fef66f5fc800b2932202a0998481186",
+      "source_path": "rust/cix-native/tests/fixtures/ecoff_relocated_reference/mode3-shared1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/ecoff_relocated_reference/mode3-shared1.raw"
+    },
+    "fixture:ecoff_relocated_reference/mode4-shared0.raw": {
+      "kind": "fixture",
+      "size": 10370,
+      "git_blob": "9633fac7c4aefeef230afc17cc33401e7905a195",
+      "source_path": "rust/cix-native/tests/fixtures/ecoff_relocated_reference/mode4-shared0.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/ecoff_relocated_reference/mode4-shared0.raw"
+    },
+    "fixture:ecoff_relocated_reference/mode4-shared1.raw": {
+      "kind": "fixture",
+      "size": 10355,
+      "git_blob": "4c2ade232ebf64915ff3fcc3b595ea772b51c42d",
+      "source_path": "rust/cix-native/tests/fixtures/ecoff_relocated_reference/mode4-shared1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/ecoff_relocated_reference/mode4-shared1.raw"
+    },
+    "fixture:ecoff_relocated_reference/mode5-shared0.raw": {
+      "kind": "fixture",
+      "size": 10370,
+      "git_blob": "232d8b35b8dabe53ac17f0436acc4ed55d1e7ff8",
+      "source_path": "rust/cix-native/tests/fixtures/ecoff_relocated_reference/mode5-shared0.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/ecoff_relocated_reference/mode5-shared0.raw"
+    },
+    "fixture:ecoff_relocated_reference/mode5-shared1.raw": {
+      "kind": "fixture",
+      "size": 10355,
+      "git_blob": "2b6cd1747e47eed5fcb8ff24b0bd895b89e51ba6",
+      "source_path": "rust/cix-native/tests/fixtures/ecoff_relocated_reference/mode5-shared1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/ecoff_relocated_reference/mode5-shared1.raw"
+    },
+    "fixture:ecoff_relocated_reference/original.tar": {
+      "kind": "fixture",
+      "size": 10240,
+      "git_blob": "506826496789c53e1077ec2de3970557382b6107",
+      "source_path": "rust/cix-native/tests/fixtures/ecoff_relocated_reference/original.tar",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/ecoff_relocated_reference/original.tar"
+    },
+    "fixture:graph_residual_parity/graph-0-0.frame": {
+      "kind": "fixture",
+      "size": 139,
+      "git_blob": "c73ff9896e7557e62925f140880b8334c34efb9e",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/graph-0-0.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/graph-0-0.frame"
+    },
+    "fixture:graph_residual_parity/graph-0-1.frame": {
+      "kind": "fixture",
+      "size": 149,
+      "git_blob": "34002b8c788d658a51382c2bca880b17b55b1238",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/graph-0-1.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/graph-0-1.frame"
+    },
+    "fixture:graph_residual_parity/graph-1-0.frame": {
+      "kind": "fixture",
+      "size": 139,
+      "git_blob": "62e177e6fb553bae1b621fd67b7447a3ca5e9ac9",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/graph-1-0.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/graph-1-0.frame"
+    },
+    "fixture:graph_residual_parity/graph-1-1.frame": {
+      "kind": "fixture",
+      "size": 149,
+      "git_blob": "4c41b40dfae5f0e23af07c4c1ef1123d5994a058",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/graph-1-1.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/graph-1-1.frame"
+    },
+    "fixture:graph_residual_parity/graph-2-0.frame": {
+      "kind": "fixture",
+      "size": 139,
+      "git_blob": "db3758f8adde89e92095d85a79a78379a6336d6b",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/graph-2-0.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/graph-2-0.frame"
+    },
+    "fixture:graph_residual_parity/graph-2-1.frame": {
+      "kind": "fixture",
+      "size": 149,
+      "git_blob": "31a2f94a38eba8b50df376e08d0177091a6f58c5",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/graph-2-1.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/graph-2-1.frame"
+    },
+    "fixture:graph_residual_parity/graph.input": {
+      "kind": "fixture",
+      "size": 150,
+      "git_blob": "8fa41a3f3dd33eae4ebc4de2858b5712d73956f4",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/graph.input",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/graph.input"
+    },
+    "fixture:graph_residual_parity/hydrogen-0-0.frame": {
+      "kind": "fixture",
+      "size": 295,
+      "git_blob": "eab32da1c214ed6b45a81d56fd8a086e2489bddf",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/hydrogen-0-0.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/hydrogen-0-0.frame"
+    },
+    "fixture:graph_residual_parity/hydrogen-0-1.frame": {
+      "kind": "fixture",
+      "size": 295,
+      "git_blob": "54b2cffb82f84d4751750e11d102fd878c724f8d",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/hydrogen-0-1.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/hydrogen-0-1.frame"
+    },
+    "fixture:graph_residual_parity/hydrogen-0-2.frame": {
+      "kind": "fixture",
+      "size": 297,
+      "git_blob": "699db49761ad7820d21a85b594f813df3abfc83d",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/hydrogen-0-2.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/hydrogen-0-2.frame"
+    },
+    "fixture:graph_residual_parity/hydrogen-0-3.frame": {
+      "kind": "fixture",
+      "size": 297,
+      "git_blob": "ae65820cb1ac60ae0db07d8833e65a6dab8cc66b",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/hydrogen-0-3.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/hydrogen-0-3.frame"
+    },
+    "fixture:graph_residual_parity/hydrogen-1-0.frame": {
+      "kind": "fixture",
+      "size": 295,
+      "git_blob": "b38a5cfbf348eb36a69396c3fc9e9eac5f17eba4",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/hydrogen-1-0.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/hydrogen-1-0.frame"
+    },
+    "fixture:graph_residual_parity/hydrogen-1-1.frame": {
+      "kind": "fixture",
+      "size": 295,
+      "git_blob": "b798b1f432b01c294173ad27eb8cbd162ce963a5",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/hydrogen-1-1.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/hydrogen-1-1.frame"
+    },
+    "fixture:graph_residual_parity/hydrogen-1-2.frame": {
+      "kind": "fixture",
+      "size": 297,
+      "git_blob": "ab15871bdfe0dfc7809fe676bd3a00be2010dd0d",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/hydrogen-1-2.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/hydrogen-1-2.frame"
+    },
+    "fixture:graph_residual_parity/hydrogen-1-3.frame": {
+      "kind": "fixture",
+      "size": 297,
+      "git_blob": "3357157e7e8ee15daf24315430d513f41ed9fe33",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/hydrogen-1-3.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/hydrogen-1-3.frame"
+    },
+    "fixture:graph_residual_parity/hydrogen-2-0.frame": {
+      "kind": "fixture",
+      "size": 294,
+      "git_blob": "24130a830f0cb710d7bf4f1dc6225ccd6854ea4f",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/hydrogen-2-0.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/hydrogen-2-0.frame"
+    },
+    "fixture:graph_residual_parity/hydrogen-2-1.frame": {
+      "kind": "fixture",
+      "size": 294,
+      "git_blob": "b81254bb4144c2a6e58cbab41bbe9199fc235e69",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/hydrogen-2-1.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/hydrogen-2-1.frame"
+    },
+    "fixture:graph_residual_parity/hydrogen-2-2.frame": {
+      "kind": "fixture",
+      "size": 295,
+      "git_blob": "c31c5ed7e7a7fe6a03dd24f09df3aafed91aa391",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/hydrogen-2-2.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/hydrogen-2-2.frame"
+    },
+    "fixture:graph_residual_parity/hydrogen-2-3.frame": {
+      "kind": "fixture",
+      "size": 295,
+      "git_blob": "3c8b94bd466427060d818e52e166679b06571882",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/hydrogen-2-3.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/hydrogen-2-3.frame"
+    },
+    "fixture:graph_residual_parity/hydrogen.input": {
+      "kind": "fixture",
+      "size": 362,
+      "git_blob": "6b4608c8f5b33f25eeceaa7bb3a3ac217f92100d",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/hydrogen.input",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/hydrogen.input"
+    },
+    "fixture:graph_residual_parity/palette-0-1.frame": {
+      "kind": "fixture",
+      "size": 560,
+      "git_blob": "0d9eaa34bd55375a83e8caadf540785c39af3610",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/palette-0-1.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/palette-0-1.frame"
+    },
+    "fixture:graph_residual_parity/palette-0-2.frame": {
+      "kind": "fixture",
+      "size": 545,
+      "git_blob": "f5cec8a6b937b5e9ee73bfba7dc9592dd57869dc",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/palette-0-2.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/palette-0-2.frame"
+    },
+    "fixture:graph_residual_parity/palette-0-64.frame": {
+      "kind": "fixture",
+      "size": 537,
+      "git_blob": "f935cefd5757e31dc2435f2b9677341150bc5f7c",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/palette-0-64.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/palette-0-64.frame"
+    },
+    "fixture:graph_residual_parity/palette-1-1.frame": {
+      "kind": "fixture",
+      "size": 571,
+      "git_blob": "26bb9a1fbe49ef67f92d101679aaed74faf9e855",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/palette-1-1.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/palette-1-1.frame"
+    },
+    "fixture:graph_residual_parity/palette-1-2.frame": {
+      "kind": "fixture",
+      "size": 567,
+      "git_blob": "66ed20f4bda5b339c21159d1f747480cf1ee5a5b",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/palette-1-2.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/palette-1-2.frame"
+    },
+    "fixture:graph_residual_parity/palette-1-64.frame": {
+      "kind": "fixture",
+      "size": 549,
+      "git_blob": "544720e60fc6c713943298905c42a23b60ed2c71",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/palette-1-64.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/palette-1-64.frame"
+    },
+    "fixture:graph_residual_parity/palette-2-1.frame": {
+      "kind": "fixture",
+      "size": 575,
+      "git_blob": "617ae7f84ab7751e9ed46cba599e5efdb8f65b2a",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/palette-2-1.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/palette-2-1.frame"
+    },
+    "fixture:graph_residual_parity/palette-2-2.frame": {
+      "kind": "fixture",
+      "size": 554,
+      "git_blob": "4653c46ed9f784bdca505919517b9ec15fd0c35d",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/palette-2-2.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/palette-2-2.frame"
+    },
+    "fixture:graph_residual_parity/palette-2-64.frame": {
+      "kind": "fixture",
+      "size": 542,
+      "git_blob": "42e877af66e2f7dc43f555080f4218014190f6fd",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/palette-2-64.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/palette-2-64.frame"
+    },
+    "fixture:graph_residual_parity/palette-boundary-0-64.frame": {
+      "kind": "fixture",
+      "size": 1349,
+      "git_blob": "37b38ead8faca927ec9ec00a3fc3afd1c719abc3",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/palette-boundary-0-64.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/palette-boundary-0-64.frame"
+    },
+    "fixture:graph_residual_parity/palette-boundary.input": {
+      "kind": "fixture",
+      "size": 2890,
+      "git_blob": "f7d20f4067ac834cb654ed45f7cb45d9a5c440ba",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/palette-boundary.input",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/palette-boundary.input"
+    },
+    "fixture:graph_residual_parity/palette.input": {
+      "kind": "fixture",
+      "size": 831,
+      "git_blob": "89205762e0ef7c0b959b5cd59c1342657c0ec165",
+      "source_path": "rust/cix-native/tests/fixtures/graph_residual_parity/palette.input",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/graph_residual_parity/palette.input"
+    },
+    "fixture:grid_counts/input.bin": {
+      "kind": "fixture",
+      "size": 30828,
+      "git_blob": "229478012ad26fa2d8c48966b5ccc632540a13c7",
+      "source_path": "rust/cix-native/tests/fixtures/grid_counts/input.bin",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_counts/input.bin"
+    },
+    "fixture:grid_counts/manifest.json": {
+      "kind": "fixture",
+      "size": 21431,
+      "git_blob": "377d4ac7ef93cdfb2177724755b46672caaeb29d",
+      "source_path": "rust/cix-native/tests/fixtures/grid_counts/manifest.json",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_counts/manifest.json"
+    },
+    "fixture:grid_counts/sgcc1-mode0.raw": {
+      "kind": "fixture",
+      "size": 13220,
+      "git_blob": "17e1a3bda16f9e01eeea3ad46176fbc45ac06b44",
+      "source_path": "rust/cix-native/tests/fixtures/grid_counts/sgcc1-mode0.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_counts/sgcc1-mode0.raw"
+    },
+    "fixture:grid_counts/sgcc1-mode1.raw": {
+      "kind": "fixture",
+      "size": 13219,
+      "git_blob": "42e020a8db10d8192da22555157fde12e1e70ca3",
+      "source_path": "rust/cix-native/tests/fixtures/grid_counts/sgcc1-mode1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_counts/sgcc1-mode1.raw"
+    },
+    "fixture:grid_counts/sgcc1-mode2.raw": {
+      "kind": "fixture",
+      "size": 13220,
+      "git_blob": "8d00e61c0de87209b2c5d527678acc6bec58b21c",
+      "source_path": "rust/cix-native/tests/fixtures/grid_counts/sgcc1-mode2.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_counts/sgcc1-mode2.raw"
+    },
+    "fixture:grid_counts/sgcc1-mode3.raw": {
+      "kind": "fixture",
+      "size": 13219,
+      "git_blob": "fdf5550e540c7a02d54798bc86816ff5b3d705ca",
+      "source_path": "rust/cix-native/tests/fixtures/grid_counts/sgcc1-mode3.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_counts/sgcc1-mode3.raw"
+    },
+    "fixture:grid_counts/sgcc1-mode4.raw": {
+      "kind": "fixture",
+      "size": 13220,
+      "git_blob": "d27d7d61408bc01ae587e6e0537baafc9e1172af",
+      "source_path": "rust/cix-native/tests/fixtures/grid_counts/sgcc1-mode4.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_counts/sgcc1-mode4.raw"
+    },
+    "fixture:grid_counts/sgcc2-context0-coding0.raw": {
+      "kind": "fixture",
+      "size": 13221,
+      "git_blob": "2f31d10479b3ad1794a40ef7c5231e991936a528",
+      "source_path": "rust/cix-native/tests/fixtures/grid_counts/sgcc2-context0-coding0.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_counts/sgcc2-context0-coding0.raw"
+    },
+    "fixture:grid_counts/sgcc2-context0-coding1.raw": {
+      "kind": "fixture",
+      "size": 9816,
+      "git_blob": "2ee6264554924b2eebb12a422ad44eeb00944274",
+      "source_path": "rust/cix-native/tests/fixtures/grid_counts/sgcc2-context0-coding1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_counts/sgcc2-context0-coding1.raw"
+    },
+    "fixture:grid_counts/sgcc2-context0-coding2.raw": {
+      "kind": "fixture",
+      "size": 9830,
+      "git_blob": "76a7e6b302ccc01fffd5ce2b02671701a61edf10",
+      "source_path": "rust/cix-native/tests/fixtures/grid_counts/sgcc2-context0-coding2.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_counts/sgcc2-context0-coding2.raw"
+    },
+    "fixture:grid_counts/sgcc2-context1-coding0.raw": {
+      "kind": "fixture",
+      "size": 13221,
+      "git_blob": "5e8e97b8aa9119fa7083d0309db1434ac16b3357",
+      "source_path": "rust/cix-native/tests/fixtures/grid_counts/sgcc2-context1-coding0.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_counts/sgcc2-context1-coding0.raw"
+    },
+    "fixture:grid_counts/sgcc2-context1-coding1.raw": {
+      "kind": "fixture",
+      "size": 10242,
+      "git_blob": "c229ea3d8be99276d91e4ece8d9fccce8cf5f630",
+      "source_path": "rust/cix-native/tests/fixtures/grid_counts/sgcc2-context1-coding1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_counts/sgcc2-context1-coding1.raw"
+    },
+    "fixture:grid_counts/sgcc2-context1-coding2.raw": {
+      "kind": "fixture",
+      "size": 10321,
+      "git_blob": "7a205da0e0587110c79a16618cdeb97f133d8436",
+      "source_path": "rust/cix-native/tests/fixtures/grid_counts/sgcc2-context1-coding2.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_counts/sgcc2-context1-coding2.raw"
+    },
+    "fixture:grid_counts/sgcc2-context2-coding0.raw": {
+      "kind": "fixture",
+      "size": 13221,
+      "git_blob": "aae92295262f81212d533bb291a07a454952455e",
+      "source_path": "rust/cix-native/tests/fixtures/grid_counts/sgcc2-context2-coding0.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_counts/sgcc2-context2-coding0.raw"
+    },
+    "fixture:grid_counts/sgcc2-context2-coding1.raw": {
+      "kind": "fixture",
+      "size": 12846,
+      "git_blob": "7cacb0d27f83744a91ad93e510139739e60dcba4",
+      "source_path": "rust/cix-native/tests/fixtures/grid_counts/sgcc2-context2-coding1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_counts/sgcc2-context2-coding1.raw"
+    },
+    "fixture:grid_counts/sgcc2-context2-coding2.raw": {
+      "kind": "fixture",
+      "size": 13276,
+      "git_blob": "eab91337c356377dd3d745b1d6c3fc57404cc204",
+      "source_path": "rust/cix-native/tests/fixtures/grid_counts/sgcc2-context2-coding2.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_counts/sgcc2-context2-coding2.raw"
+    },
+    "fixture:grid_counts/sgcc2-context3-coding0.raw": {
+      "kind": "fixture",
+      "size": 13221,
+      "git_blob": "859e3e58bdc45ac6762f1f2daddcbc37e7f123a8",
+      "source_path": "rust/cix-native/tests/fixtures/grid_counts/sgcc2-context3-coding0.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_counts/sgcc2-context3-coding0.raw"
+    },
+    "fixture:grid_counts/sgcc2-context3-coding1.raw": {
+      "kind": "fixture",
+      "size": 12846,
+      "git_blob": "e52c05abddb201c077c6a336c1941dc24d33703b",
+      "source_path": "rust/cix-native/tests/fixtures/grid_counts/sgcc2-context3-coding1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_counts/sgcc2-context3-coding1.raw"
+    },
+    "fixture:grid_counts/sgcc2-context3-coding2.raw": {
+      "kind": "fixture",
+      "size": 13276,
+      "git_blob": "90bbc4e95bb0f130a9aefd476276d8899a9d4d7e",
+      "source_path": "rust/cix-native/tests/fixtures/grid_counts/sgcc2-context3-coding2.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_counts/sgcc2-context3-coding2.raw"
+    },
+    "fixture:grid_feedback/input.bin": {
+      "kind": "fixture",
+      "size": 112,
+      "git_blob": "a108ce879b2297b1cdcca3263a128c8cbb632502",
+      "source_path": "rust/cix-native/tests/fixtures/grid_feedback/input.bin",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_feedback/input.bin"
+    },
+    "fixture:grid_feedback/manifest.json": {
+      "kind": "fixture",
+      "size": 3898,
+      "git_blob": "7c346e3086d11be177ff34c7dadcfdbddf151aed",
+      "source_path": "rust/cix-native/tests/fixtures/grid_feedback/manifest.json",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_feedback/manifest.json"
+    },
+    "fixture:grid_feedback/mode1-model0.raw": {
+      "kind": "fixture",
+      "size": 212,
+      "git_blob": "ffc0881ef8d586ffe6d483279257af24f75f6427",
+      "source_path": "rust/cix-native/tests/fixtures/grid_feedback/mode1-model0.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_feedback/mode1-model0.raw"
+    },
+    "fixture:grid_feedback/mode1-model1.raw": {
+      "kind": "fixture",
+      "size": 206,
+      "git_blob": "149995caf8d8a557abc8eec0a6d9b21898741c2d",
+      "source_path": "rust/cix-native/tests/fixtures/grid_feedback/mode1-model1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_feedback/mode1-model1.raw"
+    },
+    "fixture:grid_feedback/mode2-model0.raw": {
+      "kind": "fixture",
+      "size": 232,
+      "git_blob": "9b59feca7c70fee0d8bab7b24166baf50fad9d16",
+      "source_path": "rust/cix-native/tests/fixtures/grid_feedback/mode2-model0.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_feedback/mode2-model0.raw"
+    },
+    "fixture:grid_feedback/mode2-model1.raw": {
+      "kind": "fixture",
+      "size": 226,
+      "git_blob": "6e58a135a682d40ed03a4bb2b927a47fda19d4a0",
+      "source_path": "rust/cix-native/tests/fixtures/grid_feedback/mode2-model1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_feedback/mode2-model1.raw"
+    },
+    "fixture:grid_feedback/mode3-model0.raw": {
+      "kind": "fixture",
+      "size": 236,
+      "git_blob": "826668707de55373ed81b9f289723c7c7fd9c89e",
+      "source_path": "rust/cix-native/tests/fixtures/grid_feedback/mode3-model0.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_feedback/mode3-model0.raw"
+    },
+    "fixture:grid_feedback/mode3-model1.raw": {
+      "kind": "fixture",
+      "size": 230,
+      "git_blob": "129bc0a2d6b8a8fb8246283ab575eae41493594d",
+      "source_path": "rust/cix-native/tests/fixtures/grid_feedback/mode3-model1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_feedback/mode3-model1.raw"
+    },
+    "fixture:grid_interval/boundary256-input.bin": {
+      "kind": "fixture",
+      "size": 8428,
+      "git_blob": "39aa07b192844f636cbdb3ee83cfbf79fac507f4",
+      "source_path": "rust/cix-native/tests/fixtures/grid_interval/boundary256-input.bin",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_interval/boundary256-input.bin"
+    },
+    "fixture:grid_interval/boundary256-policy1.raw": {
+      "kind": "fixture",
+      "size": 3025,
+      "git_blob": "0bd57d68e81b02aa1dc84414234ed92fb003186f",
+      "source_path": "rust/cix-native/tests/fixtures/grid_interval/boundary256-policy1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_interval/boundary256-policy1.raw"
+    },
+    "fixture:grid_interval/boundary256-policy2.raw": {
+      "kind": "fixture",
+      "size": 2996,
+      "git_blob": "69f6c1f529c59f2ddf90cdbd12bdb151c9915787",
+      "source_path": "rust/cix-native/tests/fixtures/grid_interval/boundary256-policy2.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_interval/boundary256-policy2.raw"
+    },
+    "fixture:grid_interval/boundary256-policy3.raw": {
+      "kind": "fixture",
+      "size": 3011,
+      "git_blob": "d2ca3d413b7fa07f0d64eb58318d00a36e34d5b8",
+      "source_path": "rust/cix-native/tests/fixtures/grid_interval/boundary256-policy3.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_interval/boundary256-policy3.raw"
+    },
+    "fixture:grid_interval/manifest.json": {
+      "kind": "fixture",
+      "size": 37914,
+      "git_blob": "92aef14e988b4fac42aca420bfeb29a9d3f9c0de",
+      "source_path": "rust/cix-native/tests/fixtures/grid_interval/manifest.json",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_interval/manifest.json"
+    },
+    "fixture:grid_interval/tiny-input.bin": {
+      "kind": "fixture",
+      "size": 112,
+      "git_blob": "a108ce879b2297b1cdcca3263a128c8cbb632502",
+      "source_path": "rust/cix-native/tests/fixtures/grid_interval/tiny-input.bin",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_interval/tiny-input.bin"
+    },
+    "fixture:grid_interval/tiny-policy1.raw": {
+      "kind": "fixture",
+      "size": 218,
+      "git_blob": "b8487d72605570c2ad96968c0928ae8dd2e53259",
+      "source_path": "rust/cix-native/tests/fixtures/grid_interval/tiny-policy1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_interval/tiny-policy1.raw"
+    },
+    "fixture:grid_interval/tiny-policy2.raw": {
+      "kind": "fixture",
+      "size": 218,
+      "git_blob": "ed44977c7ab21e66558631d13c284119c1042956",
+      "source_path": "rust/cix-native/tests/fixtures/grid_interval/tiny-policy2.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_interval/tiny-policy2.raw"
+    },
+    "fixture:grid_interval/tiny-policy3.raw": {
+      "kind": "fixture",
+      "size": 222,
+      "git_blob": "6e9d8f34c132d6598c2db21ae54d5c4d74fe3ac3",
+      "source_path": "rust/cix-native/tests/fixtures/grid_interval/tiny-policy3.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/grid_interval/tiny-policy3.raw"
+    },
+    "fixture:native_ports/.gitattributes": {
+      "kind": "fixture",
+      "size": 28,
+      "git_blob": "8bcf3e732ca6f5f59e0287fb474ac60b2c56ed96",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/.gitattributes",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/.gitattributes"
+    },
+    "fixture:native_ports/graph-0-0.frame": {
+      "kind": "fixture",
+      "size": 139,
+      "git_blob": "c73ff9896e7557e62925f140880b8334c34efb9e",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/graph-0-0.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/graph-0-0.frame"
+    },
+    "fixture:native_ports/graph-0-1.frame": {
+      "kind": "fixture",
+      "size": 149,
+      "git_blob": "34002b8c788d658a51382c2bca880b17b55b1238",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/graph-0-1.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/graph-0-1.frame"
+    },
+    "fixture:native_ports/graph-1-0.frame": {
+      "kind": "fixture",
+      "size": 139,
+      "git_blob": "62e177e6fb553bae1b621fd67b7447a3ca5e9ac9",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/graph-1-0.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/graph-1-0.frame"
+    },
+    "fixture:native_ports/graph-1-1.frame": {
+      "kind": "fixture",
+      "size": 149,
+      "git_blob": "4c41b40dfae5f0e23af07c4c1ef1123d5994a058",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/graph-1-1.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/graph-1-1.frame"
+    },
+    "fixture:native_ports/graph-2-0.frame": {
+      "kind": "fixture",
+      "size": 139,
+      "git_blob": "db3758f8adde89e92095d85a79a78379a6336d6b",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/graph-2-0.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/graph-2-0.frame"
+    },
+    "fixture:native_ports/graph-2-1.frame": {
+      "kind": "fixture",
+      "size": 149,
+      "git_blob": "31a2f94a38eba8b50df376e08d0177091a6f58c5",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/graph-2-1.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/graph-2-1.frame"
+    },
+    "fixture:native_ports/graph.input": {
+      "kind": "fixture",
+      "size": 150,
+      "git_blob": "8fa41a3f3dd33eae4ebc4de2858b5712d73956f4",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/graph.input",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/graph.input"
+    },
+    "fixture:native_ports/mixed-raw.cix": {
+      "kind": "fixture",
+      "size": 197,
+      "git_blob": "c75ffa7e8081da6bb5bd84c68b173fdb59c46ca7",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/mixed-raw.cix",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/mixed-raw.cix"
+    },
+    "fixture:native_ports/palette-0-1.frame": {
+      "kind": "fixture",
+      "size": 560,
+      "git_blob": "0d9eaa34bd55375a83e8caadf540785c39af3610",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/palette-0-1.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/palette-0-1.frame"
+    },
+    "fixture:native_ports/palette-0-2.frame": {
+      "kind": "fixture",
+      "size": 545,
+      "git_blob": "f5cec8a6b937b5e9ee73bfba7dc9592dd57869dc",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/palette-0-2.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/palette-0-2.frame"
+    },
+    "fixture:native_ports/palette-0-64.frame": {
+      "kind": "fixture",
+      "size": 537,
+      "git_blob": "f935cefd5757e31dc2435f2b9677341150bc5f7c",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/palette-0-64.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/palette-0-64.frame"
+    },
+    "fixture:native_ports/palette-1-1.frame": {
+      "kind": "fixture",
+      "size": 571,
+      "git_blob": "26bb9a1fbe49ef67f92d101679aaed74faf9e855",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/palette-1-1.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/palette-1-1.frame"
+    },
+    "fixture:native_ports/palette-1-2.frame": {
+      "kind": "fixture",
+      "size": 567,
+      "git_blob": "66ed20f4bda5b339c21159d1f747480cf1ee5a5b",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/palette-1-2.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/palette-1-2.frame"
+    },
+    "fixture:native_ports/palette-1-64.frame": {
+      "kind": "fixture",
+      "size": 549,
+      "git_blob": "544720e60fc6c713943298905c42a23b60ed2c71",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/palette-1-64.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/palette-1-64.frame"
+    },
+    "fixture:native_ports/palette-2-1.frame": {
+      "kind": "fixture",
+      "size": 575,
+      "git_blob": "617ae7f84ab7751e9ed46cba599e5efdb8f65b2a",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/palette-2-1.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/palette-2-1.frame"
+    },
+    "fixture:native_ports/palette-2-2.frame": {
+      "kind": "fixture",
+      "size": 554,
+      "git_blob": "4653c46ed9f784bdca505919517b9ec15fd0c35d",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/palette-2-2.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/palette-2-2.frame"
+    },
+    "fixture:native_ports/palette-2-64.frame": {
+      "kind": "fixture",
+      "size": 542,
+      "git_blob": "42e877af66e2f7dc43f555080f4218014190f6fd",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/palette-2-64.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/palette-2-64.frame"
+    },
+    "fixture:native_ports/palette.input": {
+      "kind": "fixture",
+      "size": 831,
+      "git_blob": "89205762e0ef7c0b959b5cd59c1342657c0ec165",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/palette.input",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/palette.input"
+    },
+    "fixture:native_ports/pointer-0.frame": {
+      "kind": "fixture",
+      "size": 10329,
+      "git_blob": "31e965c27344f008377e558689b91cb6842085d4",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/pointer-0.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/pointer-0.frame"
+    },
+    "fixture:native_ports/pointer-1.frame": {
+      "kind": "fixture",
+      "size": 10329,
+      "git_blob": "9d1445e82c10bf2b173d310b994706d2996e7d5f",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/pointer-1.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/pointer-1.frame"
+    },
+    "fixture:native_ports/pointer-2.frame": {
+      "kind": "fixture",
+      "size": 10329,
+      "git_blob": "cdf530d7f4730db6e6db39c6fe62b6a91ed9b17f",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/pointer-2.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/pointer-2.frame"
+    },
+    "fixture:native_ports/pointer-3.frame": {
+      "kind": "fixture",
+      "size": 10329,
+      "git_blob": "0c1336ca7b418c6f61d917c267924d5a167a11b1",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/pointer-3.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/pointer-3.frame"
+    },
+    "fixture:native_ports/pointer-4.frame": {
+      "kind": "fixture",
+      "size": 10332,
+      "git_blob": "a87aacef5896f9c20cc251fa31e132a9f45a0929",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/pointer-4.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/pointer-4.frame"
+    },
+    "fixture:native_ports/pointer-5.frame": {
+      "kind": "fixture",
+      "size": 10331,
+      "git_blob": "7ab1819a01ce74a735d17d0e0b73e2a860586111",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/pointer-5.frame",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/pointer-5.frame"
+    },
+    "fixture:native_ports/pointer.input": {
+      "kind": "fixture",
+      "size": 10263,
+      "git_blob": "77be7ec33a5dcd8327bc09173ac5882c246dd0e6",
+      "source_path": "rust/cix-native/tests/fixtures/native_ports/pointer.input",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/native_ports/pointer.input"
+    },
+    "fixture:record_stride/grid-sagr-mode0.raw": {
+      "kind": "fixture",
+      "size": 120,
+      "git_blob": "fa5f21f8abf9e48a0e1c30c4c0acfec04f158fec",
+      "source_path": "rust/cix-native/tests/fixtures/record_stride/grid-sagr-mode0.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/record_stride/grid-sagr-mode0.raw"
+    },
+    "fixture:record_stride/grid-sagr-mode1.raw": {
+      "kind": "fixture",
+      "size": 186,
+      "git_blob": "def1ca3108f211db9001951d71a7e673e6847b17",
+      "source_path": "rust/cix-native/tests/fixtures/record_stride/grid-sagr-mode1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/record_stride/grid-sagr-mode1.raw"
+    },
+    "fixture:record_stride/grid-sagr-mode2.raw": {
+      "kind": "fixture",
+      "size": 203,
+      "git_blob": "07173f09bf51d0dd5ba6582f6b931412d7f56c99",
+      "source_path": "rust/cix-native/tests/fixtures/record_stride/grid-sagr-mode2.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/record_stride/grid-sagr-mode2.raw"
+    },
+    "fixture:record_stride/grid-sagr-mode3.raw": {
+      "kind": "fixture",
+      "size": 208,
+      "git_blob": "26ba32a672b3c80ce871f4f2f01e923de37f34bc",
+      "source_path": "rust/cix-native/tests/fixtures/record_stride/grid-sagr-mode3.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/record_stride/grid-sagr-mode3.raw"
+    },
+    "fixture:record_stride/grid.input": {
+      "kind": "fixture",
+      "size": 112,
+      "git_blob": "99a7e2c103e35f79c77b0cecf98e71985e492de4",
+      "source_path": "rust/cix-native/tests/fixtures/record_stride/grid.input",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/record_stride/grid.input"
+    },
+    "fixture:record_stride/manifest.json": {
+      "kind": "fixture",
+      "size": 2186,
+      "git_blob": "1e6d522e9060220d98decf89ee642ab144b82be3",
+      "source_path": "rust/cix-native/tests/fixtures/record_stride/manifest.json",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/record_stride/manifest.json"
+    },
+    "fixture:record_stride/record-mycc-mode1.raw": {
+      "kind": "fixture",
+      "size": 161,
+      "git_blob": "1606321869684324d6c51b0c8733cc0d5b4155cc",
+      "source_path": "rust/cix-native/tests/fixtures/record_stride/record-mycc-mode1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/record_stride/record-mycc-mode1.raw"
+    },
+    "fixture:record_stride/record-mycc-mode2.raw": {
+      "kind": "fixture",
+      "size": 161,
+      "git_blob": "32b2a78fffee104e43d5dd4fd8f1334798922559",
+      "source_path": "rust/cix-native/tests/fixtures/record_stride/record-mycc-mode2.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/record_stride/record-mycc-mode2.raw"
+    },
+    "fixture:record_stride/record-mycc-mode3.raw": {
+      "kind": "fixture",
+      "size": 166,
+      "git_blob": "d1cd3de659c90e7f2bcb3175e5821c3586b1280d",
+      "source_path": "rust/cix-native/tests/fixtures/record_stride/record-mycc-mode3.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/record_stride/record-mycc-mode3.raw"
+    },
+    "fixture:record_stride/record-mycc-mode4.raw": {
+      "kind": "fixture",
+      "size": 167,
+      "git_blob": "dd49a900fb0b5b3c03a5ccf350e17c60261936d7",
+      "source_path": "rust/cix-native/tests/fixtures/record_stride/record-mycc-mode4.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/record_stride/record-mycc-mode4.raw"
+    },
+    "fixture:record_stride/record-mycs-mode0.raw": {
+      "kind": "fixture",
+      "size": 119,
+      "git_blob": "b428ed72890f7569c4b009f09d694eb5ac70db47",
+      "source_path": "rust/cix-native/tests/fixtures/record_stride/record-mycs-mode0.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/record_stride/record-mycs-mode0.raw"
+    },
+    "fixture:record_stride/record-mycs-mode1.raw": {
+      "kind": "fixture",
+      "size": 145,
+      "git_blob": "d9211de533536d5bbd270d9044ff996bb752e425",
+      "source_path": "rust/cix-native/tests/fixtures/record_stride/record-mycs-mode1.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/record_stride/record-mycs-mode1.raw"
+    },
+    "fixture:record_stride/record-mycs-mode2.raw": {
+      "kind": "fixture",
+      "size": 153,
+      "git_blob": "826a2e3f3cae625b44140978b2a08b2153e9d601",
+      "source_path": "rust/cix-native/tests/fixtures/record_stride/record-mycs-mode2.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/record_stride/record-mycs-mode2.raw"
+    },
+    "fixture:record_stride/record-mycs-mode3.raw": {
+      "kind": "fixture",
+      "size": 153,
+      "git_blob": "ab5fcccee193c5d6e14c8fb14e89ee5df654b1ea",
+      "source_path": "rust/cix-native/tests/fixtures/record_stride/record-mycs-mode3.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/record_stride/record-mycs-mode3.raw"
+    },
+    "fixture:record_stride/record-mycs-mode4.raw": {
+      "kind": "fixture",
+      "size": 137,
+      "git_blob": "75c1ae23fbdf87f38742ad99b82c1907fbe787a2",
+      "source_path": "rust/cix-native/tests/fixtures/record_stride/record-mycs-mode4.raw",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/record_stride/record-mycs-mode4.raw"
+    },
+    "fixture:record_stride/record.input": {
+      "kind": "fixture",
+      "size": 96,
+      "git_blob": "66b693759a5c8d68eb9b290710e9615849706c44",
+      "source_path": "rust/cix-native/tests/fixtures/record_stride/record.input",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/record_stride/record.input"
+    },
+    "fixture:regions/dicom.bin": {
+      "kind": "fixture",
+      "size": 42,
+      "git_blob": "b318615e2066a62051baa01d3eb3e11fedba229c",
+      "source_path": "rust/cix-native/tests/fixtures/regions/dicom.bin",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/regions/dicom.bin"
+    },
+    "fixture:regions/elf.bin": {
+      "kind": "fixture",
+      "size": 120,
+      "git_blob": "5306a71b3e5281509b375f697a48d6f65c76deb0",
+      "source_path": "rust/cix-native/tests/fixtures/regions/elf.bin",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/regions/elf.bin"
+    },
+    "fixture:regions/grid.bin": {
+      "kind": "fixture",
+      "size": 56,
+      "git_blob": "2e016413729ff3037762527dea654e40a6f96f9d",
+      "source_path": "rust/cix-native/tests/fixtures/regions/grid.bin",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/regions/grid.bin"
+    },
+    "fixture:regions/manifest.json": {
+      "kind": "fixture",
+      "size": 1390,
+      "git_blob": "5da77f513ebf08c7765ef27a4eb1874f0e27ab8d",
+      "source_path": "rust/cix-native/tests/fixtures/regions/manifest.json",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/regions/manifest.json"
+    },
+    "fixture:regions/mixed.bin": {
+      "kind": "fixture",
+      "size": 351,
+      "git_blob": "5b98f74ec8266fb7ea70730bdd8637142d654b1c",
+      "source_path": "rust/cix-native/tests/fixtures/regions/mixed.bin",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/regions/mixed.bin"
+    },
+    "fixture:regions/sdf.bin": {
+      "kind": "fixture",
+      "size": 114,
+      "git_blob": "5769515b220328b25c6798c918a170206a7b1461",
+      "source_path": "rust/cix-native/tests/fixtures/regions/sdf.bin",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/regions/sdf.bin"
+    },
+    "fixture:spatial_frames/j2k-input.bin": {
+      "kind": "fixture",
+      "size": 294,
+      "git_blob": "a9e689a3faab3a33dffd2486554ba07c006deea9",
+      "source_path": "rust/cix-native/tests/fixtures/spatial_frames/j2k-input.bin",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/spatial_frames/j2k-input.bin"
+    },
+    "fixture:spatial_frames/j2k.cix": {
+      "kind": "fixture",
+      "size": 524,
+      "git_blob": "ac8e29ba00592cc08221d8b2bb9e39b68b930c3e",
+      "source_path": "rust/cix-native/tests/fixtures/spatial_frames/j2k.cix",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/spatial_frames/j2k.cix"
+    },
+    "fixture:spatial_frames/jls-input.bin": {
+      "kind": "fixture",
+      "size": 294,
+      "git_blob": "712a3a2acc520662a408b8589e32a241a91d3d71",
+      "source_path": "rust/cix-native/tests/fixtures/spatial_frames/jls-input.bin",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/spatial_frames/jls-input.bin"
+    },
+    "fixture:spatial_frames/jls.cix": {
+      "kind": "fixture",
+      "size": 301,
+      "git_blob": "cae9bad67f5000810a88019416a83ae56f3fc0bd",
+      "source_path": "rust/cix-native/tests/fixtures/spatial_frames/jls.cix",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/spatial_frames/jls.cix"
+    },
+    "fixture:spatial_frames/manifest.json": {
+      "kind": "fixture",
+      "size": 738,
+      "git_blob": "2b2102f5e85cbee6e9b9a19e07c8d7bc06fb520f",
+      "source_path": "rust/cix-native/tests/fixtures/spatial_frames/manifest.json",
+      "external_relative": "fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/spatial_frames/manifest.json"
+    },
+    "molecular:caffeine-3d": {
+      "kind": "corpus",
+      "size": 3950,
+      "git_blob": "747c8b3901163569984a25699c02afcb8d67e531",
+      "sha256": "ce51a07a9d3197bb7e1a82b38a5ff4b598eb2b6f21bcbfc3a0e89d17f932dc92",
+      "source_path": "docs/research/2026-09-30-domain-transfer/assets/pubchem-cid-2519-caffeine-3d.sdf",
+      "external_relative": "corpora/sha256/ce51a07a9d3197bb7e1a82b38a5ff4b598eb2b6f21bcbfc3a0e89d17f932dc92"
+    },
+    "molecular:batch-3d": {
+      "kind": "corpus",
+      "size": 29663,
+      "git_blob": "8b53fb59ec41de76ffb355095581caa58c42ab81",
+      "sha256": "3573383c76595b726b49f3e8fec1a87ba8f248f606c3ac1240af37c22ebc3ce3",
+      "source_path": "docs/research/2026-09-30-domain-transfer/assets/pubchem-3d-batch/pubchem-3d-cids-1983-2244-2519-3672-5793-5950-681-702.sdf",
+      "external_relative": "corpora/sha256/3573383c76595b726b49f3e8fec1a87ba8f248f606c3ac1240af37c22ebc3ce3"
+    },
+    "molecular:batch-2d": {
+      "kind": "corpus",
+      "size": 29088,
+      "git_blob": "65df565e102ca4e921a990dd24e8681b045c582e",
+      "sha256": "a337dc43a915618cb2e57ef7e419eb9466ed292deccb3ec875e9049f07c50d1e",
+      "source_path": "docs/research/2026-09-30-domain-transfer/assets/pubchem-2d-batch/pubchem-2d-cids-1983-2244-2519-3672-5793-5950-681-702.sdf",
+      "external_relative": "corpora/sha256/a337dc43a915618cb2e57ef7e419eb9466ed292deccb3ec875e9049f07c50d1e"
+    }
+  },
+  "provenance": "Every input is bound to its immutable accepted source Git blob and size; SHA256 added where accepted molecular tests already declare it. Fixture mirror is source-commit addressed, contents individually Git-blob addressed by verification.",
+  "fixture_preflight": "python -m cix.external_inputs verify --kind fixture before cargo test; test binaries compile external fixture bytes only, ordinary product builds do not compile cfg(test) fixtures."
+}

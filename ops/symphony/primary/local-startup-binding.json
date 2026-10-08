@@ -1,0 +1,24 @@
+{
+  "status": "INACTIVE_CONFIG_PREPARED_COMPOSED_REVIEW_REQUIRED",
+  "repositories": {
+    "private": {
+      "url": "https://github.com/cix-project/cix-operations",
+      "checkout": "/home/user/src/cix-operations",
+      "branch": "main"
+    },
+    "public": {
+      "url": "https://github.com/cix-project/cix",
+      "checkout": "/home/user/src/cix",
+      "branch": "main"
+    }
+  },
+  "workflow": "/home/user/src/cix-operations/ops/symphony/primary/WORKFLOW.local.md",
+  "initializer": "/home/user/src/cix-operations/ops/symphony/primary/prepare_workspace.py",
+  "workspace_root": "/home/user/.local/share/cix/workspaces",
+  "source_identity": "CIX_SOURCE_COMMIT/CIX_SOURCE_TREE supplied by exact external cutover receipt; no moving-branch resolution",
+  "python_binding": "ops/toolchains/python-runtime-binding.json",
+  "rust_runner": "ops/toolchains/run-rust.sh",
+  "native_libraries": "ops/toolchains/native-library-inputs.json",
+  "scheduler_source": "ops/symphony/integration-v5/native/elixir",
+  "activation": false
+}

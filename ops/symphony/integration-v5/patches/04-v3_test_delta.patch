@@ -1,0 +1,655 @@
+--- a/test/symphony_elixir/app_server_test.exs
++++ b/test/symphony_elixir/app_server_test.exs
+@@ -93,6 +93,12 @@
+       #!/bin/sh
+       count=0
+       while IFS= read -r _line; do
++        case "$_line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+         case "$count" in
+           1) printf '%s\n' '{"id":1,"result":{}}' ;;
+@@ -137,6 +143,12 @@
+       #!/bin/sh
+       count=0
+       while IFS= read -r _line; do
++        case "$_line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+         case "$count" in
+           1) printf '%s\n' '{"id":1,"result":{}}' ;;
+@@ -196,6 +208,12 @@
+       count=0
+ 
+       while IFS= read -r line; do
++        case "$line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+         printf 'JSON:%s\\n' "$line" >> "$trace_file"
+ 
+@@ -204,12 +222,12 @@
+             printf '%s\\n' '{"id":1,"result":{}}'
+             ;;
+           2)
++            ;;
++          3)
+             printf '%s\\n' '{"id":2,"result":{"thread":{"id":"thread-1001"}}}'
+             ;;
+-          3)
++          4)
+             printf '%s\\n' '{"id":3,"result":{"turn":{"id":"turn-1001"}}}'
+-            ;;
+-          4)
+             printf '%s\\n' '{"method":"turn/completed"}'
+             exit 0
+             ;;
+@@ -302,6 +320,12 @@
+       trace_file="${SYMP_TEST_CODEx_TRACE:-/tmp/codex-input.trace}"
+       count=0
+       while IFS= read -r line; do
++        case "$line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+         printf 'JSON:%s\\n' \"$line\" >> \"$trace_file\"
+ 
+@@ -310,12 +334,12 @@
+             printf '%s\\n' '{\"id\":1,\"result\":{}}'
+             ;;
+           2)
++            ;;
++          3)
+             printf '%s\\n' '{\"id\":2,\"result\":{\"thread\":{\"id\":\"thread-88\"}}}'
+             ;;
+-          3)
++          4)
+             printf '%s\\n' '{\"id\":3,\"result\":{\"turn\":{\"id\":\"turn-88\"}}}'
+-            ;;
+-          4)
+             printf '%s\\n' '{\"method\":\"turn/input_required\",\"id\":\"resp-1\",\"params\":{\"requiresInput\":true,\"reason\":\"blocked\"}}'
+             ;;
+           *)
+@@ -368,6 +392,12 @@
+       #!/bin/sh
+       count=0
+       while IFS= read -r _line; do
++        case "$_line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+ 
+         case "$count" in
+@@ -375,12 +405,12 @@
+             printf '%s\\n' '{"id":1,"result":{}}'
+             ;;
+           2)
++            ;;
++          3)
+             printf '%s\\n' '{"id":2,"result":{"thread":{"id":"thread-188"}}}'
+             ;;
+-          3)
++          4)
+             printf '%s\\n' '{"id":3,"result":{"turn":{"id":"turn-188"}}}'
+-            ;;
+-          4)
+             printf '%s\\n' '{"method":"mcpServer/elicitation/request","params":{"message":"Need operator input"}}'
+             ;;
+           *)
+@@ -433,6 +463,12 @@
+       #!/bin/sh
+       count=0
+       while IFS= read -r _line; do
++        case "$_line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+ 
+         case "$count" in
+@@ -440,9 +476,11 @@
+             printf '%s\\n' '{"id":1,"result":{}}'
+             ;;
+           2)
++            ;;
++          3)
+             printf '%s\\n' '{"id":2,"result":{"thread":{"id":"thread-89"}}}'
+             ;;
+-          3)
++          4)
+             printf '%s\\n' '{"id":3,"result":{"turn":{"id":"turn-89"}}}'
+             printf '%s\\n' '{"id":99,"method":"item/commandExecution/requestApproval","params":{"command":"gh pr view","cwd":"/tmp","reason":"need approval"}}'
+             ;;
+@@ -509,6 +547,12 @@
+       trace_file="${SYMP_TEST_CODex_TRACE:-/tmp/codex-auto-approve.trace}"
+       count=0
+       while IFS= read -r line; do
++        case "$line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+         printf 'JSON:%s\\n' \"$line\" >> \"$trace_file\"
+ 
+@@ -522,6 +566,7 @@
+             printf '%s\\n' '{\"id\":2,\"result\":{\"thread\":{\"id\":\"thread-89\"}}}'
+             ;;
+           4)
++            printf '%s\\n' '{"id":3,"result":{"turn":{"id":"turn-89"}}}'
+             printf '%s\\n' '{\"id\":3,\"result\":{\"turn\":{\"id\":\"turn-89\"}}}'
+             printf '%s\\n' '{\"id\":99,\"method\":\"item/commandExecution/requestApproval\",\"params\":{\"command\":\"gh pr view\",\"cwd\":\"/tmp\",\"reason\":\"need approval\"}}'
+             ;;
+@@ -646,6 +691,12 @@
+       trace_file="${SYMP_TEST_CODEx_TRACE:-/tmp/codex-tool-user-input-auto-approve.trace}"
+       count=0
+       while IFS= read -r line; do
++        case "$line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+         printf 'JSON:%s\\n' \"$line\" >> \"$trace_file\"
+ 
+@@ -732,6 +783,12 @@
+       #!/bin/sh
+       count=0
+       while IFS= read -r _line; do
++        case "$_line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+ 
+         case "$count" in
+@@ -802,6 +859,12 @@
+       #!/bin/sh
+       count=0
+       while IFS= read -r _line; do
++        case "$_line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+ 
+         case \"$count\" in
+@@ -885,6 +948,12 @@
+       trace_file="${SYMP_TEST_CODEx_TRACE:-/tmp/codex-tool-call.trace}"
+       count=0
+       while IFS= read -r line; do
++        case "$line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+         printf 'JSON:%s\\n' \"$line\" >> \"$trace_file\"
+ 
+@@ -986,6 +1055,12 @@
+       trace_file="${SYMP_TEST_CODEx_TRACE:-/tmp/codex-supported-tool-call.trace}"
+       count=0
+       while IFS= read -r line; do
++        case "$line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+         printf 'JSON:%s\\n' \"$line\" >> \"$trace_file\"
+ 
+@@ -1108,6 +1183,12 @@
+       trace_file="${SYMP_TEST_CODEx_TRACE:-/tmp/codex-tool-call-failed.trace}"
+       count=0
+       while IFS= read -r line; do
++        case "$line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+         printf 'JSON:%s\\n' \"$line\" >> \"$trace_file\"
+ 
+@@ -1201,6 +1282,12 @@
+       #!/bin/sh
+       count=0
+       while IFS= read -r line; do
++        case "$line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+ 
+         case "$count" in
+@@ -1209,12 +1296,12 @@
+             printf '{"id":1,"result":{},"padding":"%s"}\\n' "$padding"
+             ;;
+           2)
++            ;;
++          3)
+             printf '%s\\n' '{"id":2,"result":{"thread":{"id":"thread-91"}}}'
+             ;;
+-          3)
++          4)
+             printf '%s\\n' '{"id":3,"result":{"turn":{"id":"turn-91"}}}'
+-            ;;
+-          4)
+             printf '%s\\n' '{"method":"turn/completed"}'
+             exit 0
+             ;;
+@@ -1265,6 +1352,12 @@
+       #!/bin/sh
+       count=0
+       while IFS= read -r line; do
++        case "$line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+ 
+         case "$count" in
+@@ -1272,12 +1365,12 @@
+             printf '%s\\n' '{"id":1,"result":{}}'
+             ;;
+           2)
++            ;;
++          3)
+             printf '%s\\n' '{"id":2,"result":{"thread":{"id":"thread-92"}}}'
+             ;;
+-          3)
++          4)
+             printf '%s\\n' '{"id":3,"result":{"turn":{"id":"turn-92"}}}'
+-            ;;
+-          4)
+             printf '%s\\n' 'warning: this is stderr noise' >&2
+             printf '%s\\n' '{"method":"turn/completed"}'
+             exit 0
+@@ -1340,6 +1433,12 @@
+       #!/bin/sh
+       count=0
+       while IFS= read -r line; do
++        case "$line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+ 
+         case "$count" in
+@@ -1347,12 +1446,12 @@
+             printf '%s\\n' '{"id":1,"result":{}}'
+             ;;
+           2)
++            ;;
++          3)
+             printf '%s\\n' '{"id":2,"result":{"thread":{"id":"thread-93"}}}'
+             ;;
+-          3)
++          4)
+             printf '%s\\n' '{"id":3,"result":{"turn":{"id":"turn-93"}}}'
+-            ;;
+-          4)
+             printf '%s\\n' '{"method":"turn/completed"'
+             printf '%s\\n' '{"method":"turn/completed"}'
+             exit 0
+@@ -1445,6 +1544,12 @@
+       count=0
+ 
+       while IFS= read -r line; do
++        case "$line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+ 
+         case "$count" in
+@@ -1452,12 +1557,12 @@
+             printf '%s\n' '{"id":1,"result":{}}'
+             ;;
+           2)
++            ;;
++          3)
+             printf '%s\n' '{"id":2,"result":{"thread":{"id":"thread-secret"}}}'
+             ;;
+-          3)
++          4)
+             printf '%s\n' '{"id":3,"result":{"turn":{"id":"turn-secret"}}}'
+-            ;;
+-          4)
+             printf '%s\n' '{"method":"turn/completed"}'
+             exit 0
+             ;;
+@@ -1527,6 +1632,12 @@
+       printf 'ARGV:%s\\n' "$*" >> "$trace_file"
+ 
+       while IFS= read -r line; do
++        case "$line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+         printf 'JSON:%s\\n' "$line" >> "$trace_file"
+ 
+@@ -1535,12 +1646,12 @@
+             printf '%s\\n' '{"id":1,"result":{}}'
+             ;;
+           2)
++            ;;
++          3)
+             printf '%s\\n' '{"id":2,"result":{"thread":{"id":"thread-remote"}}}'
+             ;;
+-          3)
++          4)
+             printf '%s\\n' '{"id":3,"result":{"turn":{"id":"turn-remote"}}}'
+-            ;;
+-          4)
+             printf '%s\\n' '{"method":"turn/completed"}'
+             exit 0
+             ;;
+--- a/test/symphony_elixir/core_test.exs
++++ b/test/symphony_elixir/core_test.exs
+@@ -1560,6 +1560,12 @@
+       #!/bin/sh
+       count=0
+       while IFS= read -r line; do
++        case "$line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+         case "$count" in
+           1)
+@@ -1645,18 +1651,24 @@
+         #!/bin/sh
+         count=0
+         while IFS= read -r line; do
++          case "$line" in
++            *'"method":"thread/name/set"'*)
++              printf '%s\\n' '{"id":4,"result":{}}'
++              continue
++              ;;
++          esac
+           count=$((count + 1))
+           case "$count" in
+             1)
+               printf '%s\\n' '{\"id\":1,\"result\":{}}'
+               ;;
+             2)
++              ;;
++            3)
+               printf '%s\\n' '{\"id\":2,\"result\":{\"thread\":{\"id\":\"thread-live\"}}}'
+               ;;
+-            3)
++            4)
+               printf '%s\\n' '{\"id\":3,\"result\":{\"turn\":{\"id\":\"turn-live\"}}}'
+-              ;;
+-            4)
+               printf '%s\\n' '{\"method\":\"turn/completed\"}'
+               ;;
+             *)
+@@ -1806,6 +1818,12 @@
+       count=0
+ 
+       while IFS= read -r line; do
++        case "$line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+         printf 'JSON:%s\\n' "$line" >> "$trace_file"
+         case "$count" in
+@@ -1937,6 +1955,12 @@
+       count=0
+ 
+       while IFS= read -r line; do
++        case "$line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+         printf 'JSON:%s\\n' "$line" >> "$trace_file"
+         case "$count" in
+@@ -2040,6 +2064,12 @@
+       printf 'CWD:%s\\n' \"$PWD\" >> \"$trace_file\"
+ 
+       while IFS= read -r line; do
++        case "$line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+         printf 'JSON:%s\\n' \"$line\" >> \"$trace_file\"
+         case \"$count\" in
+@@ -2047,12 +2077,12 @@
+             printf '%s\\n' '{\"id\":1,\"result\":{}}'
+             ;;
+           2)
++            ;;
++          3)
+             printf '%s\\n' '{\"id\":2,\"result\":{\"thread\":{\"id\":\"thread-77\"}}}'
+             ;;
+-          3)
++          4)
+             printf '%s\\n' '{\"id\":3,\"result\":{\"turn\":{\"id\":\"turn-77\"}}}'
+-            ;;
+-          4)
+             printf '%s\\n' '{\"method\":\"turn/completed\"}'
+             exit 0
+             ;;
+@@ -2185,18 +2215,24 @@
+       printf 'ARGV:%s\\n' \"$*\" >> \"$trace_file\"
+ 
+       while IFS= read -r line; do
++        case "$line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+         case \"$count\" in
+           1)
+             printf '%s\\n' '{\"id\":1,\"result\":{}}'
+             ;;
+           2)
++            ;;
++          3)
+             printf '%s\\n' '{\"id\":2,\"result\":{\"thread\":{\"id\":\"thread-88\"}}}'
+             ;;
+-          3)
++          4)
+             printf '%s\\n' '{\"id\":3,\"result\":{\"turn\":{\"id\":\"turn-88\"}}}'
+-            ;;
+-          4)
+             printf '%s\\n' '{\"method\":\"turn/completed\"}'
+             exit 0
+             ;;
+@@ -2269,6 +2305,12 @@
+       count=0
+ 
+       while IFS= read -r line; do
++        case "$line" in
++          *'"method":"thread/name/set"'*)
++            printf '%s\\n' '{"id":4,"result":{}}'
++            continue
++            ;;
++        esac
+         count=$((count + 1))
+         printf 'JSON:%s\\n' "$line" >> "$trace_file"
+ 
+@@ -2277,12 +2319,12 @@
+             printf '%s\\n' '{"id":1,"result":{}}'
+             ;;
+           2)
++            ;;
++          3)
+             printf '%s\\n' '{"id":2,"result":{"thread":{"id":"thread-99"}}}'
+             ;;
+-          3)
++          4)
+             printf '%s\\n' '{"id":3,"result":{"turn":{"id":"turn-99"}}}'
+-            ;;
+-          4)
+             printf '%s\\n' '{"method":"turn/completed"}'
+             exit 0
+             ;;
+--- /dev/null
++++ b/test/symphony_elixir/session_title_test.exs
+@@ -0,0 +1,77 @@
++defmodule SymphonyElixir.SessionTitleTest do
++  use SymphonyElixir.TestSupport
++
++  test "normalizes display wrappers and duplicate specialist while retaining issue identity and prompt body" do
++    issue = %Issue{id: "stable-id", identifier: "CIX-999", title: "Preserve history", description: "Specialist: Eli\nKeep exact tracking."}
++
++    for title <- [
++          "Title: CIX-999: Preserve history",
++          "Issue: CIX-999 Title: Preserve history",
++          "CIX-999 — Preserve history",
++          "Eli — Preserve history",
++          "Eli: CIX-999: Preserve history",
++          "Eli — Title: Eli — CIX-999: Preserve history"
++        ] do
++      assert PromptBuilder.session_title(%{issue | title: title}) == "Eli — Preserve history"
++    end
++
++    write_workflow_file!(Workflow.workflow_file_path(), prompt: "Issue: {{ issue.identifier }}\nTitle: {{ issue.title }}")
++    prompt = PromptBuilder.build_prompt(%{issue | title: "Title: CIX-999: Preserve history"})
++    assert String.starts_with?(prompt, "Eli — Preserve history\n\n")
++    assert prompt =~ "Issue: CIX-999"
++    assert prompt =~ "Title: Title: CIX-999: Preserve history"
++    assert issue.id == "stable-id"
++    assert PromptBuilder.session_title(%{issue | title: "Investigate CIX-999 compatibility", description: nil}) == "Investigate CIX-999 compatibility"
++    assert PromptBuilder.session_title(%{issue | description: "Specialist:   \nOther context"}) == "Preserve history"
++  end
++
++  test "supported thread name is acknowledged before turn and naming failure prevents turn" do
++    root = Path.dirname(Workflow.workflow_file_path())
++    workspace_root = Path.join(root, "workspaces")
++    workspace = Path.join(workspace_root, "CIX-999")
++    File.mkdir_p!(workspace)
++    issue = %Issue{id: "stable-id", identifier: "CIX-999", title: "Title: CIX-999: Preserve history", description: "Specialist: Eli", state: "Todo"}
++
++    for mode <- [:success, :unsupported] do
++      trace = Path.join(root, "rpc-#{mode}.jsonl")
++      stub = Path.join(root, "codex-#{mode}")
++      response = if mode == :success, do: ~s({"id":4,"result":{}}), else: ~s({"id":4,"error":{"code":-32601}})
++
++      File.write!(stub, """
++      #!/bin/sh
++      while IFS= read -r line; do
++        printf '%s\\n' "$line" >> '#{trace}'
++        case "$line" in
++          *'"method":"initialize"'*) printf '%s\\n' '{"id":1,"result":{}}' ;;
++          *'"method":"initialized"'*) ;;
++          *'"method":"thread/start"'*) printf '%s\\n' '{"id":2,"result":{"thread":{"id":"title-thread"}}}' ;;
++          *'"method":"thread/name/set"'*) printf '%s\\n' '#{response}' ;;
++          *'"method":"turn/start"'*)
++            printf '%s\\n' '{"id":3,"result":{"turn":{"id":"title-turn"}}}'
++            printf '%s\\n' '{"method":"turn/completed"}'
++            ;;
++          *) exit 1 ;;
++        esac
++      done
++      """)
++
++      File.chmod!(stub, 0o755)
++      write_workflow_file!(Workflow.workflow_file_path(), workspace_root: workspace_root, codex_command: "#{stub} app-server")
++      result = AppServer.run(workspace, "Issue: CIX-999\nbounded test", issue)
++      requests = trace |> File.read!() |> String.split("\n", trim: true) |> Enum.map(&Jason.decode!/1)
++      name = Enum.find(requests, &(&1["method"] == "thread/name/set"))
++      assert name["params"] == %{"threadId" => "title-thread", "name" => "Eli — Preserve history"}
++
++      if mode == :success do
++        assert {:ok, _} = result
++        assert Enum.find_index(requests, &(&1["method"] == "thread/name/set")) < Enum.find_index(requests, &(&1["method"] == "turn/start"))
++        turn = Enum.find(requests, &(&1["method"] == "turn/start"))
++        refute Map.has_key?(turn["params"], "title")
++        assert hd(turn["params"]["input"])["text"] =~ "Issue: CIX-999"
++      else
++        assert {:error, {:response_error, %{"code" => -32601}}} = result
++        refute Enum.any?(requests, &(&1["method"] == "turn/start"))
++      end
++    end
++  end
++end
+--- a/test/symphony_elixir/specs_check_test.exs
++++ b/test/symphony_elixir/specs_check_test.exs
+@@ -28,6 +28,32 @@
+     """)
+ 
+     assert SpecsCheck.missing_public_specs([dir]) == []
++  end
++
++  test "accepts specified bodyless default declaration and rejects an unspecified one" do
++    specified = create_tmp_dir()
++
++    write_module!(specified, "specified.ex", """
++    defmodule SpecifiedDefault do
++      @spec finish(map(), term(), boolean()) :: map()
++      def finish(record, reason, blocked \\\\ false)
++      def finish(record, _reason, _blocked), do: record
++    end
++    """)
++
++    assert SpecsCheck.missing_public_specs([specified]) == []
++
++    missing = create_tmp_dir()
++
++    write_module!(missing, "missing.ex", """
++    defmodule MissingDefault do
++      def finish(record, reason, blocked \\\\ false)
++      def finish(record, _reason, _blocked), do: record
++    end
++    """)
++
++    findings = SpecsCheck.missing_public_specs([missing])
++    assert Enum.map(findings, &SpecsCheck.finding_identifier/1) == ["MissingDefault.finish/3"]
+   end
+ 
+   test "allows defp without @spec" do

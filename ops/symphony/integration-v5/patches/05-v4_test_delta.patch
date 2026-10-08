@@ -1,0 +1,20 @@
+--- a/test/symphony_elixir/core_test.exs
++++ b/test/symphony_elixir/core_test.exs
+@@ -1368,7 +1368,7 @@
+       ]
+     }
+ 
+-    assert PromptBuilder.build_prompt(issue) == "Ticket MT-701"
++    assert PromptBuilder.build_prompt(issue) == "Serialize nested values\n\nTicket MT-701"
+   end
+ 
+   test "prompt builder uses strict variable rendering" do
+@@ -1532,7 +1532,7 @@
+ 
+     prompt = PromptBuilder.build_prompt(issue, attempt: 2)
+ 
+-    assert prompt == "Retry #2"
++    assert prompt == "Continue autonomous ticket\n\nRetry #2"
+   end
+ 
+   test "agent runner keeps workspace after successful codex run" do

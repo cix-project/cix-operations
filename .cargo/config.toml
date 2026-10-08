@@ -1,0 +1,3 @@
+[env]
+# Override CIX_DATA_ROOT explicitly for another durable immutable data store.
+CIX_DATA_ROOT = { value = "/home/user/data/cix", force = false }

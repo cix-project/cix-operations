@@ -1,0 +1,433 @@
+--- a/lib/symphony_elixir/agent_runner.ex
++++ b/lib/symphony_elixir/agent_runner.ex
+@@ -24,9 +24,7 @@
+     worker_host =
+       selected_worker_host(Keyword.get(opts, :worker_host), Config.settings!().worker.ssh_hosts)
+ 
+-    Logger.info(
+-      "Starting agent run for #{issue_context(issue)} worker_host=#{worker_host_for_log(worker_host)}"
+-    )
++    Logger.info("Starting agent run for #{issue_context(issue)} worker_host=#{worker_host_for_log(worker_host)}")
+ 
+     case run_on_worker_host(issue, codex_update_recipient, opts, worker_host) do
+       :ok ->
+@@ -37,9 +35,7 @@
+           do: send(codex_update_recipient, {:agent_failure, issue.id, reason})
+ 
+         if Keyword.get(opts, :durable_failure_enabled, false) do
+-          Logger.error(
+-            "Agent run failed for #{issue_context(issue)}; durable failure reconciliation required"
+-          )
++          Logger.error("Agent run failed for #{issue_context(issue)}; durable failure reconciliation required")
+ 
+           raise RuntimeError, "Agent run failed; durable failure reconciliation required"
+         else
+@@ -50,9 +46,7 @@
+   end
+ 
+   defp run_on_worker_host(issue, codex_update_recipient, opts, worker_host) do
+-    Logger.info(
+-      "Starting worker attempt for #{issue_context(issue)} worker_host=#{worker_host_for_log(worker_host)}"
+-    )
++    Logger.info("Starting worker attempt for #{issue_context(issue)} worker_host=#{worker_host_for_log(worker_host)}")
+ 
+     case Workspace.create_for_issue(issue, worker_host) do
+       {:ok, workspace} ->
+@@ -142,15 +136,11 @@
+              issue,
+              on_message: codex_message_handler(codex_update_recipient, issue)
+            ) do
+-      Logger.info(
+-        "Completed agent run for #{issue_context(issue)} session_id=#{turn_session[:session_id]} workspace=#{workspace} turn=#{turn_number}/#{max_turns}"
+-      )
++      Logger.info("Completed agent run for #{issue_context(issue)} session_id=#{turn_session[:session_id]} workspace=#{workspace} turn=#{turn_number}/#{max_turns}")
+ 
+       case continue_with_issue?(issue, issue_state_fetcher) do
+         {:continue, refreshed_issue} when turn_number < max_turns ->
+-          Logger.info(
+-            "Continuing agent run for #{issue_context(refreshed_issue)} after normal turn completion turn=#{turn_number}/#{max_turns}"
+-          )
++          Logger.info("Continuing agent run for #{issue_context(refreshed_issue)} after normal turn completion turn=#{turn_number}/#{max_turns}")
+ 
+           do_run_codex_turns(
+             app_session,
+@@ -164,9 +154,7 @@
+           )
+ 
+         {:continue, refreshed_issue} ->
+-          Logger.info(
+-            "Reached agent.max_turns for #{issue_context(refreshed_issue)} with issue still active; returning control to orchestrator"
+-          )
++          Logger.info("Reached agent.max_turns for #{issue_context(refreshed_issue)} with issue still active; returning control to orchestrator")
+ 
+           :ok
+ 
+--- a/lib/symphony_elixir/config/schema.ex
++++ b/lib/symphony_elixir/config/schema.ex
+@@ -253,9 +253,7 @@
+     @spec changeset(%__MODULE__{}, map()) :: Ecto.Changeset.t()
+     def changeset(schema, attrs) do
+       schema
+-      |> cast(attrs, [:after_create, :before_run, :after_run, :before_remove, :timeout_ms],
+-        empty_values: []
+-      )
++      |> cast(attrs, [:after_create, :before_run, :after_run, :before_remove, :timeout_ms], empty_values: [])
+       |> validate_number(:timeout_ms, greater_than: 0)
+     end
+   end
+--- a/lib/symphony_elixir/orchestrator.ex
++++ b/lib/symphony_elixir/orchestrator.ex
+@@ -148,9 +148,7 @@
+ 
+         state = handle_agent_down(reason, state, issue_id, running_entry, session_id)
+ 
+-        Logger.info(
+-          "Agent task finished for issue_id=#{issue_id} session_id=#{session_id} reason=#{inspect(loggable_failure(reason, running_entry))}"
+-        )
++        Logger.info("Agent task finished for issue_id=#{issue_id} session_id=#{session_id} reason=#{inspect(loggable_failure(reason, running_entry))}")
+ 
+         notify_dashboard()
+         {:noreply, state}
+@@ -208,8 +206,7 @@
+         state = %{state | running: Map.put(running, issue_id, updated_running_entry)}
+ 
+         if update.event in [:turn_input_required, :approval_required] do
+-          {:noreply,
+-           stop_and_block_issue(state, issue_id, updated_running_entry, "operator input required")}
++          {:noreply, stop_and_block_issue(state, issue_id, updated_running_entry, "operator input required")}
+         else
+           {:noreply, state}
+         end
+@@ -277,18 +274,14 @@
+         do: "operator input required",
+         else: blocker_error(running_entry, "agent exited: #{inspect(reason)}")
+ 
+-    Logger.warning(
+-      "Agent task blocked for issue_id=#{issue_id} issue_identifier=#{running_entry.identifier} session_id=#{session_id}: #{error}"
+-    )
++    Logger.warning("Agent task blocked for issue_id=#{issue_id} issue_identifier=#{running_entry.identifier} session_id=#{session_id}: #{error}")
+ 
+     persist_attempt_outcome(running_entry, :operator_input_required, true)
+     block_issue_from_entry(state, issue_id, running_entry, error)
+   end
+ 
+   defp retry_agent_down(state, issue_id, running_entry, session_id, reason) do
+-    Logger.warning(
+-      "Agent task exited for issue_id=#{issue_id} session_id=#{session_id} reason=#{inspect(loggable_failure(reason, running_entry))}; scheduling retry"
+-    )
++    Logger.warning("Agent task exited for issue_id=#{issue_id} session_id=#{session_id} reason=#{inspect(loggable_failure(reason, running_entry))}; scheduling retry")
+ 
+     next_attempt = next_retry_attempt_from_running(running_entry)
+ 
+@@ -425,9 +418,7 @@
+           |> reconcile_missing_running_issue_ids(running_ids, issues)
+ 
+         {:error, reason} ->
+-          Logger.debug(
+-            "Failed to refresh running issue states: #{inspect(reason)}; keeping active workers"
+-          )
++          Logger.debug("Failed to refresh running issue states: #{inspect(reason)}; keeping active workers")
+ 
+           state
+       end
+@@ -451,9 +442,7 @@
+           |> reconcile_missing_blocked_issue_ids(blocked_ids, issues)
+ 
+         {:error, reason} ->
+-          Logger.debug(
+-            "Failed to refresh blocked issue states: #{inspect(reason)}; keeping blocked issues"
+-          )
++          Logger.debug("Failed to refresh blocked issue states: #{inspect(reason)}; keeping blocked issues")
+ 
+           state
+       end
+@@ -540,16 +529,12 @@
+   defp reconcile_issue_state(%Issue{} = issue, state, active_states, terminal_states) do
+     cond do
+       terminal_issue_state?(issue.state, terminal_states) ->
+-        Logger.info(
+-          "Issue moved to terminal state: #{issue_context(issue)} state=#{issue.state}; stopping active agent"
+-        )
++        Logger.info("Issue moved to terminal state: #{issue_context(issue)} state=#{issue.state}; stopping active agent")
+ 
+         terminate_tracker_issue(state, issue.id, true)
+ 
+       !issue_routable?(issue) ->
+-        Logger.info(
+-          "Issue no longer routed to this worker: #{issue_context(issue)} assignee=#{inspect(issue.assignee_id)}; stopping active agent"
+-        )
++        Logger.info("Issue no longer routed to this worker: #{issue_context(issue)} assignee=#{inspect(issue.assignee_id)}; stopping active agent")
+ 
+         terminate_tracker_issue(state, issue.id, false)
+ 
+@@ -557,9 +542,7 @@
+         refresh_running_issue_state(state, issue)
+ 
+       true ->
+-        Logger.info(
+-          "Issue moved to non-active state: #{issue_context(issue)} state=#{issue.state}; stopping active agent"
+-        )
++        Logger.info("Issue moved to non-active state: #{issue_context(issue)} state=#{issue.state}; stopping active agent")
+ 
+         terminate_tracker_issue(state, issue.id, false)
+     end
+@@ -581,17 +564,13 @@
+   defp reconcile_blocked_issue_state(%Issue{} = issue, state, active_states, terminal_states) do
+     cond do
+       terminal_issue_state?(issue.state, terminal_states) ->
+-        Logger.info(
+-          "Blocked issue moved to terminal state: #{issue_context(issue)} state=#{issue.state}; releasing block"
+-        )
++        Logger.info("Blocked issue moved to terminal state: #{issue_context(issue)} state=#{issue.state}; releasing block")
+ 
+         cleanup_issue_workspace(issue, Map.get(state.blocked, issue.id, %{}))
+         release_issue_claim(state, issue.id)
+ 
+       !issue_routable?(issue) ->
+-        Logger.info(
+-          "Blocked issue no longer routed to this worker: #{issue_context(issue)} assignee=#{inspect(issue.assignee_id)}; releasing block"
+-        )
++        Logger.info("Blocked issue no longer routed to this worker: #{issue_context(issue)} assignee=#{inspect(issue.assignee_id)}; releasing block")
+ 
+         release_issue_claim(state, issue.id)
+ 
+@@ -599,9 +578,7 @@
+         state |> refresh_blocked_issue_state(issue) |> reconcile_durable_hold(issue)
+ 
+       true ->
+-        Logger.info(
+-          "Blocked issue moved to non-active state: #{issue_context(issue)} state=#{issue.state}; releasing block"
+-        )
++        Logger.info("Blocked issue moved to non-active state: #{issue_context(issue)} state=#{issue.state}; releasing block")
+ 
+         release_issue_claim(state, issue.id)
+     end
+@@ -666,9 +643,7 @@
+       if MapSet.member?(visible_issue_ids, issue_id) do
+         state_acc
+       else
+-        Logger.info(
+-          "Blocked issue no longer visible during state refresh: issue_id=#{issue_id}; releasing block"
+-        )
++        Logger.info("Blocked issue no longer visible during state refresh: issue_id=#{issue_id}; releasing block")
+ 
+         release_issue_claim(state_acc, issue_id)
+       end
+@@ -680,14 +655,10 @@
+   defp log_missing_running_issue(%State{} = state, issue_id) when is_binary(issue_id) do
+     case Map.get(state.running, issue_id) do
+       %{identifier: identifier} ->
+-        Logger.info(
+-          "Issue no longer visible during running-state refresh: issue_id=#{issue_id} issue_identifier=#{identifier}; stopping active agent"
+-        )
++        Logger.info("Issue no longer visible during running-state refresh: issue_id=#{issue_id} issue_identifier=#{identifier}; stopping active agent")
+ 
+       _ ->
+-        Logger.info(
+-          "Issue no longer visible during running-state refresh: issue_id=#{issue_id}; stopping active agent"
+-        )
++        Logger.info("Issue no longer visible during running-state refresh: issue_id=#{issue_id}; stopping active agent")
+     end
+   end
+ 
+@@ -806,17 +777,13 @@
+             "stalled for #{elapsed_ms}ms after Codex requested operator input"
+           )
+ 
+-        Logger.warning(
+-          "Issue blocked: issue_id=#{issue_id} issue_identifier=#{identifier} session_id=#{session_id} elapsed_ms=#{elapsed_ms}; #{error}"
+-        )
++        Logger.warning("Issue blocked: issue_id=#{issue_id} issue_identifier=#{identifier} session_id=#{session_id} elapsed_ms=#{elapsed_ms}; #{error}")
+ 
+         state
+         |> record_session_completion_totals(running_entry)
+         |> stop_and_block_issue(issue_id, running_entry, error)
+       else
+-        Logger.warning(
+-          "Issue stalled: issue_id=#{issue_id} issue_identifier=#{identifier} session_id=#{session_id} elapsed_ms=#{elapsed_ms}; restarting with backoff"
+-        )
++        Logger.warning("Issue stalled: issue_id=#{issue_id} issue_identifier=#{identifier} session_id=#{session_id} elapsed_ms=#{elapsed_ms}; restarting with backoff")
+ 
+         next_attempt = next_retry_attempt_from_running(running_entry)
+ 
+@@ -1039,8 +1006,7 @@
+   defp sort_issues_for_dispatch(issues) when is_list(issues) do
+     Enum.sort_by(issues, fn
+       %Issue{} = issue ->
+-        {priority_rank(issue.priority), issue_created_at_sort_key(issue),
+-         issue.identifier || issue.id || ""}
++        {priority_rank(issue.priority), issue_created_at_sort_key(issue), issue.identifier || issue.id || ""}
+ 
+       _ ->
+         {priority_rank(nil), issue_created_at_sort_key(nil), ""}
+@@ -1171,23 +1137,17 @@
+         {:ok, refreshed_issue}
+ 
+       {:skip, :missing} ->
+-        Logger.info(
+-          "Skipping dispatch; issue no longer active or visible: #{issue_context(issue)}"
+-        )
++        Logger.info("Skipping dispatch; issue no longer active or visible: #{issue_context(issue)}")
+ 
+         {:skip, :missing}
+ 
+       {:skip, %Issue{} = refreshed_issue} ->
+-        Logger.info(
+-          "Skipping stale dispatch after issue refresh: #{issue_context(refreshed_issue)} state=#{inspect(refreshed_issue.state)} blocked_by=#{length(refreshed_issue.blocked_by)}"
+-        )
++        Logger.info("Skipping stale dispatch after issue refresh: #{issue_context(refreshed_issue)} state=#{inspect(refreshed_issue.state)} blocked_by=#{length(refreshed_issue.blocked_by)}")
+ 
+         {:skip, refreshed_issue}
+ 
+       {:error, reason} ->
+-        Logger.warning(
+-          "Skipping dispatch; issue refresh failed for #{issue_context(issue)}: #{inspect(reason)}"
+-        )
++        Logger.warning("Skipping dispatch; issue refresh failed for #{issue_context(issue)}: #{inspect(reason)}")
+ 
+         {:error, reason}
+     end
+@@ -1198,9 +1158,7 @@
+ 
+     case select_worker_host(state, preferred_worker_host) do
+       :no_worker_capacity ->
+-        Logger.debug(
+-          "No SSH worker slots available for #{issue_context(issue)} preferred_worker_host=#{inspect(preferred_worker_host)}"
+-        )
++        Logger.debug("No SSH worker slots available for #{issue_context(issue)} preferred_worker_host=#{inspect(preferred_worker_host)}")
+ 
+         state
+ 
+@@ -1238,9 +1196,7 @@
+       {:ok, pid} ->
+         ref = Process.monitor(pid)
+ 
+-        Logger.info(
+-          "Dispatching issue to agent: #{issue_context(issue)} pid=#{inspect(pid)} attempt=#{inspect(attempt)} worker_host=#{worker_host || "local"}"
+-        )
++        Logger.info("Dispatching issue to agent: #{issue_context(issue)} pid=#{inspect(pid)} attempt=#{inspect(attempt)} worker_host=#{worker_host || "local"}")
+ 
+         running =
+           Map.put(state.running, issue.id, %{
+@@ -1275,9 +1231,7 @@
+         }
+ 
+       {:error, reason} ->
+-        Logger.error(
+-          "Unable to spawn agent for #{issue_context(issue)}: #{inspect(if(context, do: :durable_failure, else: reason))}"
+-        )
++        Logger.error("Unable to spawn agent for #{issue_context(issue)}: #{inspect(if(context, do: :durable_failure, else: reason))}")
+ 
+         next_attempt = if is_integer(attempt), do: attempt + 1, else: nil
+ 
+@@ -1290,8 +1244,7 @@
+             schedule_issue_retry(state, issue.id, next_attempt, %{
+               identifier: issue.identifier,
+               issue_url: issue.url,
+-              error:
+-                "failed to spawn agent: #{inspect(if(context, do: :durable_failure, else: reason))}",
++              error: "failed to spawn agent: #{inspect(if(context, do: :durable_failure, else: reason))}",
+               worker_host: worker_host
+             })
+ 
+@@ -1356,9 +1309,7 @@
+ 
+     error_suffix = if is_binary(error), do: " error=#{error}", else: ""
+ 
+-    Logger.warning(
+-      "Retrying issue_id=#{issue_id} issue_identifier=#{identifier} in #{delay_ms}ms (attempt #{next_attempt})#{error_suffix}"
+-    )
++    Logger.warning("Retrying issue_id=#{issue_id} issue_identifier=#{identifier} in #{delay_ms}ms (attempt #{next_attempt})#{error_suffix}")
+ 
+     %{
+       state
+@@ -1389,8 +1340,7 @@
+           workspace_path: Map.get(retry_entry, :workspace_path)
+         }
+ 
+-        {:ok, attempt, metadata,
+-         %{state | retry_attempts: Map.delete(state.retry_attempts, issue_id)}}
++        {:ok, attempt, metadata, %{state | retry_attempts: Map.delete(state.retry_attempts, issue_id)}}
+ 
+       _ ->
+         :missing
+@@ -1405,9 +1355,7 @@
+         |> handle_retry_issue_lookup(state, issue_id, attempt, metadata)
+ 
+       {:error, reason} ->
+-        Logger.warning(
+-          "Retry poll failed for issue_id=#{issue_id} issue_identifier=#{metadata[:identifier] || issue_id}: #{inspect(reason)}"
+-        )
++        Logger.warning("Retry poll failed for issue_id=#{issue_id} issue_identifier=#{metadata[:identifier] || issue_id}: #{inspect(reason)}")
+ 
+         {:noreply,
+          schedule_issue_retry(
+@@ -1424,9 +1372,7 @@
+ 
+     cond do
+       terminal_issue_state?(issue.state, terminal_states) ->
+-        Logger.info(
+-          "Issue state is terminal: issue_id=#{issue_id} issue_identifier=#{issue.identifier} state=#{issue.state}; removing associated workspace"
+-        )
++        Logger.info("Issue state is terminal: issue_id=#{issue_id} issue_identifier=#{issue.identifier} state=#{issue.state}; removing associated workspace")
+ 
+         cleanup_issue_workspace(issue, metadata)
+         {:noreply, release_issue_claim(state, issue_id)}
+@@ -1435,9 +1381,7 @@
+         handle_active_retry(state, issue, attempt, metadata)
+ 
+       true ->
+-        Logger.debug(
+-          "Issue left active states, removing claim issue_id=#{issue_id} issue_identifier=#{issue.identifier}"
+-        )
++        Logger.debug("Issue left active states, removing claim issue_id=#{issue_id} issue_identifier=#{issue.identifier}")
+ 
+         {:noreply, release_issue_claim(state, issue_id)}
+     end
+@@ -1483,9 +1427,7 @@
+         end)
+ 
+       {:error, reason} ->
+-        Logger.warning(
+-          "Skipping startup terminal workspace cleanup; failed to fetch terminal issues: #{inspect(reason)}"
+-        )
++        Logger.warning("Skipping startup terminal workspace cleanup; failed to fetch terminal issues: #{inspect(reason)}")
+     end
+   end
+ 
+--- a/lib/symphony_elixir/prompt_builder.ex
++++ b/lib/symphony_elixir/prompt_builder.ex
+@@ -43,7 +43,9 @@
+         case String.split(title, " — ", parts: 2) do
+           [specialist, task_title] ->
+             specialist <> " — " <> clean_task_title(task_title, specialist)
+-          _ -> title
++
++          _ ->
++            title
+         end
+     end
+   end
+@@ -76,8 +78,7 @@
+   rescue
+     error ->
+       reraise %RuntimeError{
+-                message:
+-                  "template_parse_error: #{Exception.message(error)} template=#{inspect(prompt)}"
++                message: "template_parse_error: #{Exception.message(error)} template=#{inspect(prompt)}"
+               },
+               __STACKTRACE__
+   end
+--- a/lib/symphony_elixir/specs_check.ex
++++ b/lib/symphony_elixir/specs_check.ex
+@@ -98,6 +98,10 @@
+ 
+   defp consume_form({:@, _, _}, state, _module_name, _file, _exemptions), do: state
+ 
++  defp consume_form({:def, meta, [head_ast]}, state, module_name, file, exemptions) do
++    consume_form({:def, meta, [head_ast, nil]}, state, module_name, file, exemptions)
++  end
++
+   defp consume_form({:def, meta, [head_ast, _]} = _form, state, module_name, file, exemptions) do
+     {name, arity} = def_head_to_identifier(head_ast)
+ 

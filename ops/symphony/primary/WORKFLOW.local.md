@@ -22,11 +22,11 @@ hooks:
   after_create: >-
     python3 /home/user/src/cix-operations/ops/symphony/primary/prepare_workspace.py
     init /home/user/src/cix-operations
-    "${CIX_SOURCE_COMMIT:?exact source commit required}" "${CIX_SOURCE_TREE:?exact source tree required}"
+    https://github.com/cix-project/cix-operations
   before_run: >-
     python3 /home/user/src/cix-operations/ops/symphony/primary/prepare_workspace.py
     verify /home/user/src/cix-operations
-    "${CIX_SOURCE_COMMIT:?exact source commit required}" "${CIX_SOURCE_TREE:?exact source tree required}"
+    https://github.com/cix-project/cix-operations
 server:
   host: 127.0.0.1
   port: 8791
@@ -124,3 +124,17 @@ Existing role contracts (ordinary workflow context):
 - Henri: human resources; respectful, discreet, candid, constructive; clear bounded role ownership and duty fit; no technical self-qualification. Standing expert 01a10bd3-d760-74f0-8b33-4f79675d6d32.
 - Luca: layout manager; practical, visually attentive, concise; accepted-version layout with visual/usability evidence and separate publication authority. Standing expert 01a10bd3-d92a-7e41-97c3-6db4b98eb1f9.
 Read repo/AGENTS.md; work in repo/. Preserve existing scope/custody and current branch. Retain declared evidence outside disposable workspace and verify the existing custody receipt BEFORE terminal transition.
+
+Source availability: each NEW workspace fetches the accepted private repository's
+main once, pins that response's commit/tree, and records .cix-source.json outside
+repo/. The local mirror is only an object seed. Failed authentication, network or
+missing main prevents setup; no stale mirror/receipt/public-repo fallback exists.
+The canonical mirror identifies the fixed HTTPS private repository; freshness uses
+its fixed SSH transport git@github.com:cix-project/cix-operations.git, with strict
+host-key verification, BatchMode, bounded timeout and no desktop SSH agent. No
+credentials, known_hosts or global Git configuration are created or changed.
+This requires existing user/home key access in the service environment; desktop
+connector access alone does not establish it. Existing workspaces retain their branch, HEAD and dirty work;
+legacy roots without provenance remain explicitly unrecorded pending owner
+reconciliation. Product source selection is separate from immutable service-binary
+provenance. Admission and live hook activation remain the custodian's responsibility.

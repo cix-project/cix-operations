@@ -64,6 +64,26 @@ public:
         return options;
     }
 
+    /** Native caller-buffer result. OUTPUT_TOO_SMALL preserves required size
+     * and leaves output unchanged. Other statuses retain StatusError/diagnostic.
+     */
+    struct BufferResult { cix_status status; std::size_t written; };
+
+    /** Encode once into caller-owned, disjoint live buffers. NULL is allowed
+     * only for zero-length ranges. No output allocation or retry is hidden.
+     * Resource limits/serialization and native complete-buffer bounds apply.
+     */
+    BufferResult encode_into(const std::uint8_t *input, std::size_t length,
+                             std::uint8_t *output, std::size_t capacity) {
+        return process_into(input, length, output, capacity, cix_encode_buffer, "cix_encode_buffer");
+    }
+
+    /** Decode once with the same caller-buffer/status/count contract. */
+    BufferResult decode_into(const std::uint8_t *input, std::size_t length,
+                             std::uint8_t *output, std::size_t capacity) {
+        return process_into(input, length, output, capacity, cix_decode_buffer, "cix_decode_buffer");
+    }
+
     /** Encode one complete byte vector, allocating its returned result. */
     std::vector<std::uint8_t> encode(const std::vector<std::uint8_t> &input) {
         return process(input, cix_encode_buffer, "cix_encode_buffer");
@@ -80,6 +100,17 @@ public:
 private:
     using BufferOperation = cix_status (*)(cix_context *, const std::uint8_t *, size_t,
                                             std::uint8_t *, size_t, size_t *);
+
+    BufferResult process_into(const std::uint8_t *input, std::size_t length,
+                              std::uint8_t *output, std::size_t capacity,
+                              BufferOperation operation, const char *operation_name) {
+        std::size_t written = 0;
+        const cix_status status = operation(context_, input, length, output, capacity, &written);
+        if (status != CIX_STATUS_OK && status != CIX_STATUS_OUTPUT_TOO_SMALL) {
+            throw_status(status, operation_name);
+        }
+        return {status, written};
+    }
 
     std::vector<std::uint8_t> process(const std::vector<std::uint8_t> &input,
                                       BufferOperation operation,

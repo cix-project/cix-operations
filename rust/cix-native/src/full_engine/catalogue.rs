@@ -400,6 +400,29 @@ fn add_address_candidates(
                 memory,
             );
         }
+        // Broaden only the existing shared ECRP1/Brotli dimension. Keep the
+        // retained mode5 pair first so strict complete-size ties stay stable.
+        // Dispatch still owns provider availability, resource admission and
+        // complete archive construction; raw transform cost is not selection.
+        for (id, mode) in [
+            ("relocated-pointer-mode0-brotli", 0),
+            ("relocated-pointer-mode1-brotli", 1),
+            ("relocated-pointer-mode2-brotli", 2),
+            ("relocated-pointer-mode3-brotli", 3),
+            ("relocated-pointer-mode4-brotli", 4),
+        ] {
+            add(
+                candidates,
+                id,
+                "executable-relocated-pointer",
+                Recipe::Address {
+                    family: HistoricalFrame::Relocated,
+                    paq: false,
+                    mode,
+                },
+                filter,
+            );
+        }
     }
     Ok(())
 }
@@ -585,5 +608,72 @@ mod tests {
             .candidates
             .iter()
             .any(|candidate| candidate.family.starts_with("executable")));
+    }
+
+    #[test]
+    fn relocated_brotli_modes_append_after_retained_candidates() {
+        let mut candidates = Vec::new();
+        add_address_candidates(&mut candidates, 64, false, true, false, false, false)
+            .unwrap();
+        assert_eq!(
+            candidates.iter().map(|candidate| candidate.id.as_str()).collect::<Vec<_>>(),
+            vec![
+                "ecoff-pointer-mode5-paq",
+                "ecoff-pointer-mode5-brotli",
+                "relocated-pointer-mode5-paq",
+                "relocated-pointer-mode5-brotli",
+                "relocated-pointer-mode0-brotli",
+                "relocated-pointer-mode1-brotli",
+                "relocated-pointer-mode2-brotli",
+                "relocated-pointer-mode3-brotli",
+                "relocated-pointer-mode4-brotli",
+            ]
+        );
+        for (mode, candidate) in candidates[4..].iter().enumerate() {
+            assert_eq!(candidate.family, "executable-relocated-pointer");
+            assert_eq!(
+                candidate.recipe,
+                Recipe::Address {
+                    family: HistoricalFrame::Relocated,
+                    paq: false,
+                    mode: mode as u8,
+                }
+            );
+            assert_eq!(candidate.memory_bytes, candidates[3].memory_bytes);
+        }
+        assert_eq!(candidates[3].memory_bytes, FILTER_MEMORY_BASE + 64 * 8);
+    }
+
+    #[test]
+    fn relocated_modes_do_not_admit_without_pointer_evidence() {
+        let mut candidates = Vec::new();
+        add_address_candidates(&mut candidates, 64, true, false, true, true, true)
+            .unwrap();
+        assert!(!candidates.iter().any(|candidate| {
+            candidate.family == "executable-relocated-pointer"
+        }));
+        assert!(catalog(b"ordinary bytes with an ECRP1 trailer").unwrap()
+            .candidates.iter().all(|candidate| {
+                candidate.family != "executable-relocated-pointer"
+            }));
+    }
+
+    #[test]
+    fn retained_content_fixture_exposes_every_shared_brotli_mode() {
+        let source = include_bytes!(concat!(env!("CIX_DATA_ROOT"), "/fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/ecoff_relocated_reference/original.tar"));
+        assert!(address_relations::eligible_pointer_deltas(source));
+        let first = catalog(source).unwrap();
+        assert_eq!(first, catalog(&source.to_vec()).unwrap());
+        let modes = first.candidates.iter().filter_map(|candidate| {
+            match candidate.recipe {
+                Recipe::Address {
+                    family: HistoricalFrame::Relocated,
+                    paq: false,
+                    mode,
+                } => Some(mode),
+                _ => None,
+            }
+        }).collect::<Vec<_>>();
+        assert_eq!(modes, vec![5, 0, 1, 2, 3, 4]);
     }
 }

@@ -311,7 +311,12 @@ fn catalogue_restores_pair_without_reordering_existing_families_or_using_names()
         selected,
         [
             "relocated-pointer-mode5-paq",
-            "relocated-pointer-mode5-brotli"
+            "relocated-pointer-mode5-brotli",
+            "relocated-pointer-mode0-brotli",
+            "relocated-pointer-mode1-brotli",
+            "relocated-pointer-mode2-brotli",
+            "relocated-pointer-mode3-brotli",
+            "relocated-pointer-mode4-brotli"
         ]
     );
     let previous = [

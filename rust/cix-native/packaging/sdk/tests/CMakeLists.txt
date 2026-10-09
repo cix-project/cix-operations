@@ -17,3 +17,8 @@ target_compile_features(cix_installed_format_consumer PRIVATE c_std_11)
 add_executable(cix_installed_dictionary_consumer ../../../examples/dictionary.c)
 target_link_libraries(cix_installed_dictionary_consumer PRIVATE CIX::native)
 target_compile_features(cix_installed_dictionary_consumer PRIVATE c_std_11)
+
+# Real installed-header/native-library qualification, separately scheduled.
+add_executable(cix_installed_cpp_stream_consumer cpp_stream_installed_consumer.cpp)
+target_link_libraries(cix_installed_cpp_stream_consumer PRIVATE CIX::native)
+target_compile_features(cix_installed_cpp_stream_consumer PRIVATE cxx_std_17)

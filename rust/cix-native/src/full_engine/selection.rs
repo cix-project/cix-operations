@@ -315,6 +315,29 @@ fn plans(
         }
     }
     if profile == SelectionProfile::Fast {
+        // FAST intentionally avoids whole-input quality trials and specialist
+        // discovery. Report that policy without running recognizers or claiming
+        // that an input-specific specialist was considered or rejected.
+        for (id, reason) in [
+            ("paq-v216-8", "FAST omits whole-input PAQ trials"),
+            ("paq-v215-8", "FAST omits whole-input PAQ trials"),
+            ("paq-v215-9L", "FAST omits whole-input PAQ trials"),
+            (
+                "specialist-catalogue-discovery",
+                "FAST skips specialist discovery; input eligibility not evaluated",
+            ),
+            ("heterogeneous-cixh1-v1", "FAST omits mixed whole-input trials"),
+        ] {
+            trials.push(Trial {
+                id: id.into(),
+                priority: next_priority,
+                status: TrialStatus::ProfileOmitted,
+                reason: Some(reason.into()),
+                archive_bytes: None,
+                details: TrialDetails::None,
+            });
+            next_priority += 1;
+        }
         return Ok(out);
     }
     let catalogue = catalogue::catalog(data)?;
@@ -959,6 +982,10 @@ mod tests {
             select_whole_input(b"diagnostics", SelectionProfile::Fast, limits(), Detailed).unwrap();
         assert_eq!(result.report.selected, "native");
         for trial in &result.report.trials {
+            if trial.status == TrialStatus::ProfileOmitted {
+                assert!(matches!(trial.details, TrialDetails::None));
+                continue;
+            }
             let TrialDetails::Native(inner) = &trial.details else {
                 panic!("inner diagnostics lost")
             };
@@ -1227,5 +1254,89 @@ mod cancellation_regressions {
     #[test]
     fn panicking_worker_is_recorded_without_scheduler_hang() {
         assert!(select_whole_input(b"x", SelectionProfile::Fast, limits(None), Panic).is_err());
+    }
+
+    #[test]
+    fn fast_reports_policy_omissions_without_specialist_discovery() {
+        let mut discovery = Vec::new();
+        let mut trials = Vec::new();
+        let admitted = plans(
+            b"V2000 M  END; deliberately only marker-like bytes",
+            SelectionProfile::Fast,
+            &limits(None),
+            &mut discovery,
+            &mut trials,
+            &WholeConstraints::default(),
+        )
+        .unwrap();
+        assert_eq!(
+            admitted.iter().map(|plan| plan.id.as_str()).collect::<Vec<_>>(),
+            vec!["raw", "native"]
+        );
+        assert_eq!(admitted[0].priority, 0);
+        assert_eq!(admitted[1].priority, 1);
+        assert!(discovery.is_empty());
+        assert_eq!(
+            trials.iter().map(|trial| trial.id.as_str()).collect::<Vec<_>>(),
+            vec![
+                "paq-v216-8",
+                "paq-v215-8",
+                "paq-v215-9L",
+                "specialist-catalogue-discovery",
+                "heterogeneous-cixh1-v1",
+            ]
+        );
+        for (index, trial) in trials.iter().enumerate() {
+            assert_eq!(trial.priority, index + 2);
+            assert_eq!(trial.status, TrialStatus::ProfileOmitted);
+            assert_eq!(trial.archive_bytes, None);
+            assert!(matches!(trial.details, TrialDetails::None));
+        }
+        assert_eq!(
+            trials[3].reason.as_deref(),
+            Some("FAST skips specialist discovery; input eligibility not evaluated")
+        );
+        assert!(trials.iter().all(|trial| trial.reason.is_some()));
+    }
+
+    #[test]
+    fn fast_policy_records_never_execute_or_change_complete_frame_ties() {
+        #[derive(Clone)]
+        struct OnlyFast {
+            calls: Arc<std::sync::Mutex<Vec<String>>>,
+            native_wins: bool,
+        }
+        impl CandidateExecutor for OnlyFast {
+            fn run(
+                &self,
+                plan: &Plan,
+                _: &[u8],
+                _: &SelectionLimits,
+            ) -> Result<Vec<u8>, String> {
+                assert!(matches!(plan.kind, PlanKind::Raw | PlanKind::Native { .. }));
+                self.calls.lock().unwrap().push(plan.id.clone());
+                let bytes = if self.native_wins && plan.id == "native" { 6 } else { 7 };
+                Ok(vec![0; bytes])
+            }
+        }
+        for native_wins in [false, true] {
+            let calls = Arc::new(std::sync::Mutex::new(Vec::new()));
+            let result = select_whole_input(
+                b"policy accounting must not change the winner",
+                SelectionProfile::Fast,
+                limits(None),
+                OnlyFast { calls: calls.clone(), native_wins },
+            )
+            .unwrap();
+            let mut executed = calls.lock().unwrap().clone();
+            executed.sort();
+            assert_eq!(executed, vec!["native", "raw"]);
+            assert_eq!(result.report.selected, if native_wins { "native" } else { "raw" });
+            assert_eq!(result.archive.len(), if native_wins { 6 } else { 7 });
+            assert_eq!(
+                result.report.trials.iter().filter(|trial| trial.status == TrialStatus::ProfileOmitted).count(),
+                5
+            );
+        }
     }
 }

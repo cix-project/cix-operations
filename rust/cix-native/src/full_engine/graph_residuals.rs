@@ -449,7 +449,7 @@ pub fn restore(skeleton: &[u8], mode: u8, residuals: &[[i64; 3]]) -> Result<Vec<
     if atoms != residuals.len() {
         return Err("coordinate count mismatch".into());
     }
-    let mut rebuilt = lines.iter().map(|x| x.to_vec()).collect::<Vec<_>>();
+    let mut rebuilt: Vec<std::borrow::Cow<'_, [u8]>> = lines.iter().map(|line| std::borrow::Cow::Borrowed(*line)).collect();
     let mut coords: Vec<[i64; 3]> = Vec::with_capacity(atoms);
     for i in 0..atoms {
         let p = if mode == 0 {
@@ -482,7 +482,7 @@ pub fn restore(skeleton: &[u8], mode: u8, residuals: &[[i64; 3]]) -> Result<Vec<
             prefix.extend_from_slice(&fixed(x)?)
         }
         prefix.extend_from_slice(&rebuilt[4 + i]);
-        rebuilt[4 + i] = prefix;
+        rebuilt[4 + i] = std::borrow::Cow::Owned(prefix);
     }
     Ok(rebuilt.concat())
 }
@@ -1786,5 +1786,98 @@ mod tests {
         let (escaped, end) = read_signed_vector(&payload, escaped_at).unwrap();
         assert_eq!(escaped, vectors[64]);
         assert_eq!(end, payload.len());
+    }
+}
+
+#[cfg(test)]
+mod borrowed_geometry_equivalence {
+    use super::*;
+    pub(super) fn fixture(endings: &[&[u8]]) -> Vec<u8> {
+        let lines: [&[u8]; 11] = [
+            b"coordinate fixture",
+            b"native test",
+            b"fixed-point coordinates",
+            b"  3  2  0  0  0  0            999 V2000 \t",
+            b"    1.0000   -2.0000    0.0000 C   0  0  0",
+            b"    3.0000    2.0000    0.0000 H   0  0  0",
+            b"    4.0000   -1.0000    0.5000 O   0  0  0",
+            b"  1  2  1  0",
+            b"  1  3  1  0",
+            b"M  END",
+            b"> extra\x0bdata",
+        ];
+        let mut out = Vec::new();
+        for (i, line) in lines.iter().enumerate() {
+            out.extend_from_slice(line);
+            if i + 1 != lines.len() {
+                out.extend_from_slice(endings[i % endings.len()]);
+            }
+        }
+        out
+    }
+
+fn legacy_restore(skeleton: &[u8], mode: u8, residuals: &[[i64; 3]]) -> Result<Vec<u8>, String> {
+    if mode > 2 {
+        return Err("unknown geometry mode".into());
+    }
+    let lines = lines_keepends(skeleton);
+    let (atoms, parents) = layout(&lines)?;
+    if atoms != residuals.len() {
+        return Err("coordinate count mismatch".into());
+    }
+    let mut rebuilt = lines.iter().map(|x| x.to_vec()).collect::<Vec<_>>();
+    let mut coords: Vec<[i64; 3]> = Vec::with_capacity(atoms);
+    for i in 0..atoms {
+        let p = if mode == 0 {
+            None
+        } else if mode == 1 {
+            i.checked_sub(1)
+        } else {
+            let p = parents[i];
+            if p < i {
+                Some(p)
+            } else {
+                None
+            }
+        };
+        let base = p.map(|p| coords[p]).unwrap_or([0; 3]);
+        let v = [
+            base[0]
+                .checked_add(residuals[i][0])
+                .ok_or("coordinate overflow")?,
+            base[1]
+                .checked_add(residuals[i][1])
+                .ok_or("coordinate overflow")?,
+            base[2]
+                .checked_add(residuals[i][2])
+                .ok_or("coordinate overflow")?,
+        ];
+        coords.push(v);
+        let mut prefix = Vec::with_capacity(30);
+        for x in v {
+            prefix.extend_from_slice(&fixed(x)?)
+        }
+        prefix.extend_from_slice(&rebuilt[4 + i]);
+        rebuilt[4 + i] = prefix;
+    }
+    Ok(rebuilt.concat())
+}
+
+
+    #[test]
+    fn generated_geometry_matches_legacy_bytes_and_errors() {
+        for endings in [&[&b"\n"[..]][..], &[&b"\r"[..]][..], &[&b"\r\n"[..]][..], &[&b"\r\n"[..], &b"\r"[..], &b"\n"[..]][..]] {
+            let input = fixture(endings);
+            for mode in 0..=2 {
+                let record = extract(&input, mode).unwrap();
+                let actual = restore(&record.skeleton, mode, &record.residuals);
+                assert_eq!(actual, legacy_restore(&record.skeleton, mode, &record.residuals));
+                assert_eq!(actual.unwrap(), input);
+                assert_eq!(restore(&record.skeleton, mode, &[]), legacy_restore(&record.skeleton, mode, &[]));
+                let mut broken = record.residuals.clone(); broken[0][0] = i64::MIN;
+                assert_eq!(restore(&record.skeleton, mode, &broken), legacy_restore(&record.skeleton, mode, &broken));
+            }
+            assert_eq!(restore(&input, 3, &[]), legacy_restore(&input, 3, &[]));
+        }
     }
 }

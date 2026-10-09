@@ -498,16 +498,16 @@ pub fn constraints_inverse(raw: &[u8]) -> Result<Vec<u8>, String> {
         if !(1..=3).contains(&mask) || checked_end(offset, length, output.len()).is_err() {
             return Err("invalid ECOFF constraint descriptor".into());
         }
-        let local = output[offset..offset + length].to_vec();
+        let local = &output[offset..offset + length];
         let object = parse_ecoff_object(
-            &local,
+            local,
             ObjectSpan {
                 offset,
                 length,
                 tar_member: false,
             },
         )?;
-        let predictions = predicted_constraints(&local, &object.sections)?;
+        let predictions = predicted_constraints(local, &object.sections)?;
         let mut seen = 0u8;
         for (bit, at, expected) in predictions {
             if mask & bit != 0 {
@@ -932,9 +932,9 @@ pub fn fields_inverse(raw: &[u8]) -> Result<Vec<u8>, String> {
             .ok_or("field offset overflow")?;
         let length = usize::try_from(length).map_err(|_| "field length too large")?;
         checked_end(offset, length, output.len())?;
-        let local = output[offset..offset + length].to_vec();
+        let local = &output[offset..offset + length];
         let object = parse_ecoff_object(
-            &local,
+            local,
             ObjectSpan {
                 offset,
                 length,

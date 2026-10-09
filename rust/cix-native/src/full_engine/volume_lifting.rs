@@ -225,18 +225,17 @@ pub fn volume_transform(
         5 => {
             let mut work: Vec<i64> = values.iter().map(|&v| v as i64).collect();
             for axis in [0usize, 1, 2] {
-                let prior = work.clone();
-                for z in 0..depth {
-                    for y in 0..height {
-                        for x in 0..width {
+                for z in (0..depth).rev() {
+                    for y in (0..height).rev() {
+                        for x in (0..width).rev() {
                             let at = index(z, y, x, height, width);
                             let before = match axis {
-                                0 if z > 0 => prior[index(z - 1, y, x, height, width)],
-                                1 if y > 0 => prior[index(z, y - 1, x, height, width)],
-                                2 if x > 0 => prior[index(z, y, x - 1, height, width)],
+                                0 if z > 0 => work[index(z - 1, y, x, height, width)],
+                                1 if y > 0 => work[index(z, y - 1, x, height, width)],
+                                2 if x > 0 => work[index(z, y, x - 1, height, width)],
                                 _ => 0,
                             };
-                            work[at] = prior[at] - before;
+                            work[at] = work[at] - before;
                         }
                     }
                 }
@@ -1497,5 +1496,111 @@ mod tests {
             data.extend(value);
         }
         assert!(dicom_regions(&data).is_empty());
+    }
+}
+
+#[cfg(test)]
+mod reverse_axis_equivalence {
+    use super::*;
+fn legacy_volume_transform(
+    source: &[u8],
+    depth: usize,
+    height: usize,
+    width: usize,
+    mode: u8,
+) -> Result<Vec<u8>, String> {
+    let values = samples(source)?;
+    let count = depth
+        .checked_mul(height)
+        .and_then(|n| n.checked_mul(width))
+        .ok_or("volume dimensions overflow")?;
+    if values.len() != count {
+        return Err("volume length mismatch".into());
+    }
+    let mut out = vec![0u16; count];
+    match mode {
+        0 | 3 => out.copy_from_slice(&values),
+        1 => {
+            for row in 0..height {
+                for depth_index in 0..depth {
+                    for column in 0..width {
+                        out[(row * depth + depth_index) * width + column] =
+                            values[index(depth_index, row, column, height, width)];
+                    }
+                }
+            }
+        }
+        2 => {
+            for row in 0..height {
+                for column in 0..width {
+                    for depth_index in 0..depth {
+                        out[(row * width + column) * depth + depth_index] =
+                            values[index(depth_index, row, column, height, width)];
+                    }
+                }
+            }
+        }
+        4 => {
+            for depth_index in 0..depth {
+                for row in 0..height {
+                    for column in 0..width {
+                        let at = index(depth_index, row, column, height, width);
+                        let previous = if depth_index == 0 {
+                            0
+                        } else {
+                            values[index(depth_index - 1, row, column, height, width)] as i64
+                        };
+                        out[at] = zigzag(values[at] as i64 - previous);
+                    }
+                }
+            }
+        }
+        5 => {
+            let mut work: Vec<i64> = values.iter().map(|&v| v as i64).collect();
+            for axis in [0usize, 1, 2] {
+                let prior = work.clone();
+                for z in 0..depth {
+                    for y in 0..height {
+                        for x in 0..width {
+                            let at = index(z, y, x, height, width);
+                            let before = match axis {
+                                0 if z > 0 => prior[index(z - 1, y, x, height, width)],
+                                1 if y > 0 => prior[index(z, y - 1, x, height, width)],
+                                2 if x > 0 => prior[index(z, y, x - 1, height, width)],
+                                _ => 0,
+                            };
+                            work[at] = prior[at] - before;
+                        }
+                    }
+                }
+            }
+            for (dst, value) in out.iter_mut().zip(work) {
+                *dst = zigzag(value);
+            }
+        }
+        _ => return Err("unknown volume mode".into()),
+    }
+    Ok(sample_bytes(&out))
+}
+
+/// Inverse of `volume_transform`; input uses the corresponding flattened mode
+/// layout and output is canonical depth, row, column little-endian u16 bytes.
+
+    #[test]
+    fn generated_shapes_match_snapshot_oracle_and_inverse() {
+        for [d, h, w] in [[1,1,1], [1,2,3], [3,1,2], [2,3,1], [2,2,2], [3,5,7], [0,2,3]] {
+            for pattern in 0..3 {
+                let values: Vec<u16> = (0..d*h*w).map(|i| match pattern { 0 => (i*977) as u16, 1 => if i%2==0 { 0 } else { u16::MAX }, _ => 42 }).collect();
+                let source: Vec<u8> = values.iter().flat_map(|v| v.to_le_bytes()).collect();
+                for mode in 0..=6 {
+                    let result = volume_transform(&source,d,h,w,mode);
+                    assert_eq!(result, legacy_volume_transform(&source,d,h,w,mode));
+                    if mode<=5 { assert!(volume_inverse(&result.unwrap(),d,h,w,mode).unwrap()==source, "inverse byte mismatch"); }
+                }
+            }
+        }
+        for (data,shape) in [(&[1u8][..],[1,1,1]), (&[0u8,0][..],[2,1,1]), (&[][..],[usize::MAX,2,1])] {
+            assert_eq!(volume_transform(data,shape[0],shape[1],shape[2],5),legacy_volume_transform(data,shape[0],shape[1],shape[2],5));
+        }
     }
 }

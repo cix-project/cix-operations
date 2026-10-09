@@ -14,6 +14,9 @@ pub mod incremental;
 #[path = "incremental_io.rs"]
 pub mod incremental_io;
 
+#[path = "incremental_read.rs"]
+pub mod incremental_read;
+
 // The reconciled native codec/container implementation is intentionally owned
 // below this library module.  `main.rs` is now only a CLI entry shim.
 #[path = "engine.rs"]

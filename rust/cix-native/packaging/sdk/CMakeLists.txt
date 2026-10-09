@@ -89,6 +89,7 @@ install(FILES
     "${CIX_SOURCE_ROOT}/include/cix_stream.hpp"
     "${CIX_SOURCE_ROOT}/include/cix_stream_callbacks.hpp"
     "${CIX_SOURCE_ROOT}/include/cix_formats.h"
+    "${CIX_SOURCE_ROOT}/include/cix_formats.hpp"
     "${CIX_SOURCE_ROOT}/include/cix_dictionary.h"
     "${CIX_SOURCE_ROOT}/include/cix_dictionary.hpp"
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")

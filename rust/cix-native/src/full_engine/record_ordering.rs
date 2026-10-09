@@ -714,9 +714,15 @@ fn fixed_content(content: &[u8], width: usize, mode: u8) -> Result<Vec<u8>, Stri
         out.extend_from_slice(content);
         return Ok(out);
     }
-    let mut palette = content.to_vec();
-    palette.sort_unstable();
-    palette.dedup();
+    let mut present = [false; 256];
+    for &value in content {
+        present[usize::from(value)] = true;
+    }
+    let palette = present
+        .iter()
+        .enumerate()
+        .filter_map(|(value, &seen)| seen.then_some(value as u8))
+        .collect::<Vec<_>>();
     if palette.len() > 256 {
         return Err("fixed alphabet too large".into());
     }
@@ -1456,5 +1462,73 @@ mod tests {
             source
         );
         assert!(inverse_mysql_remaining_counts_with_limit(expected, source.len() - 1).is_err());
+    }
+}
+
+#[cfg(test)]
+mod fixed_palette_equivalence {
+    use super::*;
+fn legacy_fixed_content(content: &[u8], width: usize, mode: u8) -> Result<Vec<u8>, String> {
+    if width == 0 || !content.len().is_multiple_of(width) {
+        return Err("invalid fixed column width".into());
+    }
+    let mut out = vec![mode];
+    out.extend(vencode(width as u64));
+    if mode == 1 {
+        out.extend_from_slice(content);
+        return Ok(out);
+    }
+    let mut palette = content.to_vec();
+    palette.sort_unstable();
+    palette.dedup();
+    if palette.len() > 256 {
+        return Err("fixed alphabet too large".into());
+    }
+    let mut lookup = BTreeMap::new();
+    for (index, value) in palette.iter().enumerate() {
+        lookup.insert(*value, index);
+    }
+    let ids = content
+        .iter()
+        .map(|value| lookup.get(value).copied().ok_or("fixed alphabet lookup"))
+        .collect::<Result<Vec<_>, _>>()?;
+    out.extend(vencode(palette.len() as u64));
+    out.extend_from_slice(&palette);
+    if mode == 2 {
+        out.extend(pack_ids(&ids, fixed_id_width(palette.len()))?);
+        return Ok(out);
+    }
+    let mut counts = vec![0usize; palette.len()];
+    for &id in &ids {
+        counts[id] = counts[id]
+            .checked_add(1)
+            .ok_or("fixed composition overflow")?;
+    }
+    let average = ids.len() / palette.len().max(1);
+    for &count in &counts {
+        out.extend(signed_encode(
+            i64::try_from(count).map_err(|_| "fixed composition overflow")?
+                - i64::try_from(average).map_err(|_| "fixed composition overflow")?,
+        )?);
+    }
+    out.extend(remaining_count_order_encode(
+        &ids,
+        &counts,
+        if mode == 3 { 3 } else { 2 },
+    )?);
+    Ok(out)
+}
+
+
+    #[test]
+    fn exact_bytes_match_legacy_palette_for_generated_columns() {
+        let cases = [Vec::new(), vec![7; 128], (0u8..=255).collect(), (0u8..=255).rev().collect(), (0..2048).map(|i| if i % 97 == 0 { (i % 256) as u8 } else { 0 }).collect()];
+        for source in cases {
+            for width in [0, 1, 2, 4, 7] {
+                for mode in 1..=4 {
+                    assert_eq!(fixed_content(&source, width, mode), legacy_fixed_content(&source, width, mode), "length={} width={width} mode={mode}", source.len());
+                }
+            }
+        }
     }
 }

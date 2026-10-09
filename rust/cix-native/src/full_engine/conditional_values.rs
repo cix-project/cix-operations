@@ -130,15 +130,15 @@ pub(crate) fn q_bytes(values: &[i64]) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-fn signed_le(value: i64, width: usize) -> Result<Vec<u8>, String> {
+fn append_signed_le(out: &mut Vec<u8>, value: i64, width: usize) -> Result<(), String> {
     match width {
-        4 => Ok(i32::try_from(value)
+        4 => out.extend_from_slice(&i32::try_from(value)
             .map_err(|_| "correction outside range")?
-            .to_le_bytes()
-            .to_vec()),
-        8 => Ok(value.to_le_bytes().to_vec()),
-        _ => Err("unsupported correction width".into()),
+            .to_le_bytes()),
+        8 => out.extend_from_slice(&value.to_le_bytes()),
+        _ => return Err("unsupported correction width".into()),
     }
+    Ok(())
 }
 fn read_signed_le(data: &[u8], width: usize) -> Result<Vec<i64>, String> {
     if !data.len().is_multiple_of(width) {
@@ -806,7 +806,7 @@ pub(crate) fn write_base_field(values: &[i64], width: usize) -> Result<Vec<u8>, 
     if palette.len() > 256 {
         let mut raw = Vec::new();
         for value in values {
-            raw.extend(signed_le(*value, width)?);
+            append_signed_le(&mut raw, *value, width)?;
         }
         let mut out = vec![0];
         out.extend(pack(&raw));
@@ -878,5 +878,61 @@ mod tests {
             ))
             .is_err()
         );
+    }
+}
+
+#[cfg(test)]
+mod raw_append_equivalence {
+    use super::*;
+fn legacy_signed_le(value: i64, width: usize) -> Result<Vec<u8>, String> {
+    match width {
+        4 => Ok(i32::try_from(value)
+            .map_err(|_| "correction outside range")?
+            .to_le_bytes()
+            .to_vec()),
+        8 => Ok(value.to_le_bytes().to_vec()),
+        _ => Err("unsupported correction width".into()),
+    }
+}
+fn legacy_write_base_field(values: &[i64], width: usize) -> Result<Vec<u8>, String> {
+    let palette = palette(values);
+    if palette.len() > 256 {
+        let mut raw = Vec::new();
+        for value in values {
+            raw.extend(legacy_signed_le(*value, width)?);
+        }
+        let mut out = vec![0];
+        out.extend(pack(&raw));
+        return Ok(out);
+    }
+    let mut lookup = BTreeMap::new();
+    for (index, value) in palette.iter().enumerate() {
+        lookup.insert(
+            *value,
+            u8::try_from(index).map_err(|_| "correction palette")?,
+        );
+    }
+    let mut out = vec![1];
+    out.extend(vencode(palette.len() as u64));
+    for value in &palette {
+        out.extend(signed(*value)?);
+    }
+    let ids = values.iter().map(|value| lookup[value]).collect::<Vec<_>>();
+    out.extend(pack(&ids));
+    Ok(out)
+}
+
+
+    #[test]
+    fn palette_boundaries_widths_ranges_match_exact_legacy() {
+        let mut cases: Vec<Vec<i64>> = [0,1,255,256,257,1024].into_iter().map(|n| (0..n).map(|i| i64::from(i)-129).collect()).collect();
+        cases.push(vec![i64::MIN,i64::MAX,0]);
+        let mut invalid: Vec<i64>=(0..257).collect();invalid[200]=i64::MAX;cases.push(invalid);
+        let mut limits: Vec<i64>=(0..257).collect();limits[0]=i64::from(i32::MIN);limits[1]=i64::from(i32::MAX);cases.push(limits);
+        for values in cases {
+            for width in [0,1,4,8,16] {
+                assert_eq!(write_base_field(&values,width),legacy_write_base_field(&values,width),"length={} width={width}",values.len());
+            }
+        }
     }
 }

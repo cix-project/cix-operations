@@ -15,6 +15,10 @@ _LIMIT = 65536
 
 class IsolatedEntryTests(unittest.TestCase):
     def setUp(self):
+        if not os.environ.get("CIX_RCLONE_ENTRY_FIXTURES"):
+            self.skipTest("requires CIX_RCLONE_ENTRY_FIXTURES")
+        if not (sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode):
+            self.skipTest("requires parent Python -I -S -B")
         self.root = Path(os.environ["CIX_RCLONE_ENTRY_FIXTURES"]).resolve()
         self.pins = json.loads((self.root / "evidence" / "source-pins.json").read_text())
         self.assertTrue(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode)

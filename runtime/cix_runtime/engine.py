@@ -413,6 +413,6 @@ def decode(frame: bytes, *, max_output_bytes: int = MAX_INPUT,
         return heterogeneous.decode(frame, max_output_bytes, memory_bytes)
     if specialized.recognizes_magic(prefix):
         return specialized.decode(frame, max_output_bytes, memory_bytes)
-    if prefix in {b"CIXG1", b"CIXG2", b"CIXM5", b"CIXM6", b"CIXF1", b"CIXB1", b"CIXZ1"}:
+    if prefix in {b"CIXG1", b"CIXG2", b"CIXM5", b"CIXM6", b"CIXF1", b"CIXB1", b"CIXZ1", b"CIXW1"}:
         return backends.native_decode(frame, max_output_bytes, memory_bytes)
     raise ValueError("unsupported CIX archive identifier")

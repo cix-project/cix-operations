@@ -28,6 +28,41 @@ else
       ;;
   esac
 fi
+# Explicit operands survive libarchive's null child environment.
+memory_set=0
+output_set=0
+max_output=''
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --memory|--max-output)
+      option=$1
+      if [ "$#" -lt 2 ]; then
+        printf '%s\n' "cix-tar-filter: $option requires a value" >&2
+        exit 64
+      fi
+      case "$2" in
+        ''|-*) printf '%s\n' "cix-tar-filter: $option requires a value" >&2; exit 64 ;;
+      esac
+      if [ "$option" = '--memory' ]; then
+        if [ "$memory_set" -eq 1 ]; then
+          printf '%s\n' 'cix-tar-filter: duplicate --memory' >&2
+          exit 64
+        fi
+        memory=$2
+        memory_set=1
+      else
+        if [ "$output_set" -eq 1 ]; then
+          printf '%s\n' 'cix-tar-filter: duplicate --max-output' >&2
+          exit 64
+        fi
+        max_output=$2
+        output_set=1
+      fi
+      shift 2
+      ;;
+    *) break ;;
+  esac
+done
 if [ "$#" -gt 1 ]; then
   printf '%s\n' 'cix-tar-filter: expected at most one mode argument' >&2
   exit 64
@@ -40,12 +75,20 @@ if [ ! -x "$cix_bin" ]; then
   printf '%s\n' 'cix-tar-filter: CIX_TAR_CIX is not executable' >&2
   exit 66
 fi
-case "${1-}" in
-  '') exec "$cix_bin" --threads 1 --memory "$memory" -c - ;;
-  -d|--decode) exec "$cix_bin" -d --threads 1 --memory "$memory" -c - ;;
-  --encode) exec "$cix_bin" --threads 1 --memory "$memory" -c - ;;
+mode=${1-}
+case "$mode" in
+  ''|--encode|-d|--decode) ;;
   *)
     printf '%s\n' 'cix-tar-filter: expected no argument, -d, --encode, or --decode' >&2
     exit 64
     ;;
 esac
+set -- --threads 1 --memory "$memory"
+if [ "$output_set" -eq 1 ]; then
+  set -- "$@" --max-output "$max_output"
+fi
+set -- "$@" -c -
+case "$mode" in
+  -d|--decode) set -- -d "$@" ;;
+esac
+exec "$cix_bin" "$@"

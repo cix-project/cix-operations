@@ -15,3 +15,9 @@ assembly with `CIX_NATIVE_LIBRARY` naming an absolute matching native library.
 It checks buffers, fragmented streams, flush/finish, exact restoration, empty
 input, reset, cancellation, and disposal. The Linux x86-64 contract was exercised
 with SDK 8.0.425; other platforms still require their own native-library checks.
+
+CIX-301 adds `CixStreams.Encode/Decode` synchronous System.IO.Stream adapters.
+They reserve bounded scratch, preserve caller stream ownership, enforce physical
+EOF for decode, and check cooperative cancellation at IO/native call boundaries.
+See `stream-consumer/README.md` for limits, partial-output semantics and the
+independent consumer. Its source fixtures are authored; qualification is separate.

@@ -131,6 +131,9 @@ install(FILES "${CMAKE_CURRENT_LIST_DIR}/sdk-error-messages.json"
 install(FILES "${CMAKE_CURRENT_LIST_DIR}/IOSTREAM.md"
     DESTINATION "${CMAKE_INSTALL_DOCDIR}")
 
+install(FILES "${CMAKE_CURRENT_LIST_DIR}/DECODE_CALLBACKS.md"
+    DESTINATION "${CMAKE_INSTALL_DOCDIR}")
+
 # Ownership-checked plan/removal is currently supported on Unix only. Other
 # platform install layouts remain unchanged and have no uninstall target.
 if(UNIX)

@@ -13,5 +13,24 @@ find_package(JNI REQUIRED)
 
 add_library(cix_jni SHARED src/main/c/cix_jni.c)
 target_include_directories(cix_jni PRIVATE "${CIX_NATIVE_INCLUDE_DIR}" ${JNI_INCLUDE_DIRS})
-target_link_libraries(cix_jni PRIVATE "${CIX_NATIVE_LIBRARY}")
+option(CIX_JAVA_INSTALL_PACKAGE "Build and install the optional Java JAR/JNI/native package" OFF)
+if(CIX_JAVA_INSTALL_PACKAGE)
+    # Qualified Linux SDKs can lack DT_SONAME. Avoid an absolute DT_NEEDED
+    # so the installed JNI shim resolves the adjacent installed SDK copy.
+    add_library(cix_java_native SHARED IMPORTED)
+    set_target_properties(cix_java_native PROPERTIES
+        IMPORTED_LOCATION "${CIX_NATIVE_LIBRARY}" IMPORTED_NO_SONAME TRUE)
+    target_link_libraries(cix_jni PRIVATE cix_java_native)
+    set_target_properties(cix_jni PROPERTIES INSTALL_RPATH "$ORIGIN")
+    find_package(Java 21 REQUIRED COMPONENTS Development)
+    include(UseJava)
+    add_jar(cix_native_java SOURCES src/main/java/dev/cix/binding/NativeCix.java
+        OUTPUT_NAME cix-native)
+    install_jar(cix_native_java DESTINATION lib/java)
+    install(TARGETS cix_jni LIBRARY DESTINATION lib)
+    install(FILES "${CIX_NATIVE_LIBRARY}" DESTINATION lib RENAME libcix_native.so)
+    install(FILES README.md DESTINATION share/doc/cix-native-java)
+else()
+    target_link_libraries(cix_jni PRIVATE "${CIX_NATIVE_LIBRARY}")
+endif()
 set_target_properties(cix_jni PROPERTIES OUTPUT_NAME cix_jni)

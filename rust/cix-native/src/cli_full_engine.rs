@@ -425,7 +425,7 @@ pub(crate) fn window_encode_ineligibility(o: &Opt) -> Option<&'static str> {
     }
 }
 
-fn window_bytes(memory: usize) -> Option<usize> {
+fn window_bytes(memory: usize, constraints: &WholeConstraints) -> Option<usize> {
     // Keep one reasonably useful local-search window while leaving the rest of
     // the declared budget for source-aware selection and its bounded result.
     // Halving preserves a useful window under smaller explicit memory limits.
@@ -433,8 +433,13 @@ fn window_bytes(memory: usize) -> Option<usize> {
     while bytes >= 64 << 10 {
         let output = bytes.checked_add(2 << 20)?;
         let selection_memory = memory.checked_sub(bytes)?;
-        if selection::minimum_whole_input_memory(bytes, output)
-            .is_ok_and(|required| required <= selection_memory)
+        if selection::minimum_whole_input_memory_constrained(
+            bytes,
+            output,
+            selection_memory,
+            constraints,
+        )
+        .is_ok_and(|required| required <= selection_memory)
         {
             return Some(bytes);
         }
@@ -454,7 +459,8 @@ pub(crate) fn encode_windows<R: Read, W: Write>(
     if window_encode_ineligibility(o).is_some() {
         return Ok(None);
     }
-    let Some(window_bytes) = window_bytes(o.memory) else {
+    let constraints = whole_constraints(o);
+    let Some(window_bytes) = window_bytes(o.memory, &constraints) else {
         return Ok(None);
     };
     let profile = selection_profile(o.level);
@@ -466,7 +472,6 @@ pub(crate) fn encode_windows<R: Read, W: Write>(
         }
     }
     let providers = provider_config(o, false)?;
-    let constraints = whole_constraints(o);
     let show_reports = o.explain || o.verbose;
     let mut reported_windows = 0u64;
     const MAX_WINDOW_SELECTION_REPORTS: u64 = 8;
@@ -487,7 +492,12 @@ pub(crate) fn encode_windows<R: Read, W: Write>(
                 .len()
                 .checked_add(2 << 20)
                 .ok_or("CIXW1 window output bound overflow")?;
-            let required = selection::minimum_whole_input_memory(window.len(), output_bytes)?;
+            let required = selection::minimum_whole_input_memory_constrained(
+                window.len(),
+                output_bytes,
+                selection_memory,
+                &constraints,
+            )?;
             if selection_memory < required {
                 return Err("CIXW1 window cannot admit bounded local selection".into());
             }
@@ -541,7 +551,12 @@ fn whole_input_ineligibility(o: &Opt) -> Option<String> {
         Some(bytes) => bytes,
         None => return Some("whole-engine output bound overflow".into()),
     };
-    match selection::minimum_whole_input_memory(length, output_bytes) {
+    match selection::minimum_whole_input_memory_constrained(
+        length,
+        output_bytes,
+        o.memory,
+        &whole_constraints(o),
+    ) {
         Ok(required) if o.memory < required => Some(format!(
             "memory budget {} is below the whole-engine baseline reservation {required}",
             o.memory
@@ -573,7 +588,13 @@ pub(crate) fn encode_whole<W: Write>(
     let output_bytes = length
         .checked_add(2 << 20)
         .ok_or("whole-engine output bound overflow")?;
-    let minimum_memory = selection::minimum_whole_input_memory(length, output_bytes)?;
+    let constraints = whole_constraints(o);
+    let minimum_memory = selection::minimum_whole_input_memory_constrained(
+        length,
+        output_bytes,
+        o.memory,
+        &constraints,
+    )?;
     if o.memory < minimum_memory {
         return Ok(None);
     }
@@ -606,7 +627,14 @@ pub(crate) fn encode_whole<W: Write>(
     if output_bytes > selection_memory {
         return Ok(None);
     }
-    if selection_memory < minimum_memory {
+    if selection_memory
+        < selection::minimum_whole_input_memory_constrained(
+            length,
+            output_bytes,
+            selection_memory,
+            &constraints,
+        )?
+    {
         return Ok(None);
     }
     let profile = selection_profile(o.level);
@@ -633,7 +661,7 @@ pub(crate) fn encode_whole<W: Write>(
             cancellation: Some(cancellation_token()),
         },
         NativeExecutor { providers },
-        whole_constraints(o),
+        constraints,
     )?;
     destination
         .write_all(&result.archive)

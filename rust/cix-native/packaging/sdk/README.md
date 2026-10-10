@@ -119,3 +119,34 @@ It should be built only against a staged prefix by the focused RC24 receipt.
 The static-link set must be derived and checked against the selected target
 build. A source export contains no build-host paths or historical job receipts,
 and no such receipt is a qualification of a later source revision.
+
+### Ownership-checked Unix uninstall
+
+The installer records the installed file paths and SHA-256 hashes in the original
+SDK build directory (`cix-sdk-owned-files.json`). Keep that directory and its
+`install_manifest.txt`. The new targets require Unix `/usr/bin/test`; other
+platform installation layouts remain unchanged and have no uninstall target.
+
+Run `cmake --build BUILD --target cix_sdk_uninstall_plan` first to inspect the
+complete plan. Removal is a separate explicit request:
+`cmake --build BUILD --target cix_sdk_uninstall`. Set
+`CIX_SDK_UNINSTALL_PREFIX` to the exact prefix recorded at install time if an
+install-time `--prefix` override or DESTDIR was used. The registry records both
+the logical CMake prefix and the effective DESTDIR-staged prefix. Manifest
+membership uses logical paths; file hashing and removal use staged paths exactly
+once. No DESTDIR environment value is needed when applying the recorded plan.
+Relocation is unsupported:
+the selected prefix must match the ownership receipt exactly.
+
+Every registered file, path, parent and hash is checked before any removal.
+Missing/modified files, root or mismatched prefixes, foreign manifest entries,
+nonregular files and symlinks are refused without removing files. Plan-only does
+not remove anything. Only unchanged recorded files are removed; unrelated files
+and all directories, including nonempty directories, remain. The receipt and
+plan remain as historical evidence. Semicolons/newlines in paths are unsupported.
+
+No privilege escalation, recursive cleanup or global uninstall occurs. Do not
+race this operation with an installer or another writer. A filesystem error
+while applying a validated plan can leave partial removal; investigate using the
+retained ownership receipt rather than retrying against modified state. This
+interface does not repeat or replace CIX-159's accepted staged removal checks.

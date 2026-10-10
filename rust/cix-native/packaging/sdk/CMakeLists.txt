@@ -126,3 +126,29 @@ install(FILES "${CIX_SOURCE_ROOT}/examples/dictionary.c"
 
 install(FILES "${CMAKE_CURRENT_LIST_DIR}/sdk-error-messages.json"
     DESTINATION "${CMAKE_INSTALL_DOCDIR}")
+
+# Ownership-checked plan/removal is currently supported on Unix only. Other
+# platform install layouts remain unchanged and have no uninstall target.
+if(UNIX)
+    set(CIX_SDK_UNINSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}" CACHE PATH
+        "Explicit prefix matching the SDK ownership receipt")
+    set(CIX_SDK_OWNERSHIP_RECEIPT "${CMAKE_CURRENT_BINARY_DIR}/cix-sdk-owned-files.json")
+    install(CODE "set(CIX_RECEIPT [[${CIX_SDK_OWNERSHIP_RECEIPT}]])\ninclude([[${CMAKE_CURRENT_LIST_DIR}/cmake/RecordOwnedFiles.cmake]])")
+    foreach(_mode IN ITEMS plan remove)
+        if(_mode STREQUAL "remove")
+            set(_remove ON)
+            set(_target cix_sdk_uninstall)
+        else()
+            set(_remove OFF)
+            set(_target cix_sdk_uninstall_plan)
+        endif()
+        add_custom_target(${_target}
+            COMMAND "${CMAKE_COMMAND}"
+                "-DCIX_PREFIX=${CIX_SDK_UNINSTALL_PREFIX}"
+                "-DCIX_RECEIPT=${CIX_SDK_OWNERSHIP_RECEIPT}"
+                "-DCIX_MANIFEST=${CMAKE_CURRENT_BINARY_DIR}/install_manifest.txt"
+                "-DCIX_REMOVE=${_remove}"
+                -P "${CMAKE_CURRENT_LIST_DIR}/cmake/UninstallOwnedFiles.cmake"
+            VERBATIM)
+    endforeach()
+endif()

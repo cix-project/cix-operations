@@ -159,8 +159,11 @@ fn op(
 pub fn openapi(compatibility: bool) -> Value {
     let mut document = json!({"openapi":if compatibility {"3.1.2"} else {"3.2.1"},"info":{"title":"CIX service API","version":"1.0.0"},"paths":{},"components":{"securitySchemes":{"bearer":{"type":"http","scheme":"bearer"}}},"security":[{"bearer":[]} ]});
     document["x-cix-authorization"] = json!({"identity":["provider","tenant","subject"],"namespace":"service, jobs, artifacts or collections", "collection":"stored collection identifier when applicable", "profile":"actual fast/default/best when applicable", "root":"logical object store: objects", "codec":"unknown for automatic selection; a CIX archive format is not an exact selected codec", "unknown_selector":"does not match a constrained allow rule", "metadata_schema":2, "list_cursors":"bounded raw scan; a filtered page may be empty and still have a next cursor", "metadata_budget":"configured max_json_bytes output, actual JSON input, input+output+4096 memory admission, zero temporary, one worker, 1000ms admission; not an RSS or database deadline guarantee"});
+    let successful_operation = crate::i18n::Localizer::english()
+        .render(&crate::i18n::Message::new("service.openapi.response.successful_operation"))
+        .unwrap_or_else(|_| "Successful operation".to_owned());
     for o in operations() {
-        let mut item = json!({"operationId":o.name,"x-cix-description-id":o.description_id,"x-cix-scope":o.scope,"responses":{"200":{"description":"Successful operation","content":{"application/json":{"schema":o.output}}}},"parameters":[]});
+        let mut item = json!({"operationId":o.name,"x-cix-description-id":o.description_id,"x-cix-scope":o.scope,"responses":{"200":{"description":successful_operation.as_str(),"content":{"application/json":{"schema":o.output}}}},"parameters":[]});
         if o.path.contains("{id}") {
             item["parameters"].as_array_mut().unwrap().push(json!({"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}));
         }

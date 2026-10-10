@@ -161,7 +161,7 @@ BEST compares complete compatible native containers and native-library backend a
             Parameter { name: r#"option"#, kind: ParameterKind::Code },
         ],
         other: r#"  {option}
-      Request retained history"#,
+      Nonzero retained history is unsupported; use 0 or omit this option."#,
         one: None,
         plural: None,
     },
@@ -314,6 +314,16 @@ Standard streams: --output-format gzip|zlib|deflate|bzip2|xz|zstd|brotli|lz4|sna
         plural: None,
     },
     Definition {
+        id: r#"cli.provider.required_unavailable"#,
+        context: r#"Human wrapper for a required-provider load failure. detail is the ordered legacy provider omission prose; it stays opaque and is not translated by this message."#,
+        parameters: &[
+            Parameter { name: r#"detail"#, kind: ParameterKind::Text },
+        ],
+        other: r#"selected archive cannot load required providers: {detail}"#,
+        one: None,
+        plural: None,
+    },
+    Definition {
         id: r#"managed.error.forbidden"#,
         context: r#"Managed SDK authorization denied; do not imply a grant or expose credentials."#,
         parameters: &[
@@ -367,6 +377,15 @@ Standard streams: --output-format gzip|zlib|deflate|bzip2|xz|zstd|brotli|lz4|sna
         parameters: &[
         ],
         other: r#"Session expired."#,
+        one: None,
+        plural: None,
+    },
+    Definition {
+        id: r#"sdk.buffer.output_too_small"#,
+        context: r#"C buffer encode/decode succeeded but the caller's output capacity is insufficient. Status 3 and the required byte count are invariant ABI data; no count argument or plural is needed."#,
+        parameters: &[
+        ],
+        other: r#"caller output buffer is too small"#,
         one: None,
         plural: None,
     },
@@ -432,6 +451,15 @@ Standard streams: --output-format gzip|zlib|deflate|bzip2|xz|zstd|brotli|lz4|sna
         parameters: &[
         ],
         other: r#"Storage is unavailable."#,
+        one: None,
+        plural: None,
+    },
+    Definition {
+        id: r#"service.openapi.response.successful_operation"#,
+        context: r#"OpenAPI description of an existing successful 200 response. Preserve the existing English label exactly; this label does not change response semantics."#,
+        parameters: &[
+        ],
+        other: r#"Successful operation"#,
         one: None,
         plural: None,
     },

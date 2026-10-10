@@ -228,6 +228,20 @@ fn core_only_engine() -> FullEngine {
     }
 }
 
+fn required_provider_unavailable_message(detail: &str) -> crate::i18n::Message {
+    crate::i18n::Message::new("cli.provider.required_unavailable")
+        .arg("detail", crate::i18n::Value::Text(detail.to_owned()))
+}
+
+fn render_required_provider_unavailable(
+    localizer: &crate::i18n::Localizer<'_>,
+    detail: &str,
+) -> String {
+    localizer
+        .render(&required_provider_unavailable_message(detail))
+        .unwrap_or_else(|_| format!("selected archive cannot load required providers: {detail}"))
+}
+
 fn engine_for(o: &Opt, signature: &[u8]) -> Result<FullEngine, String> {
     if native_incremental(signature) || magic(signature) == b"CIXR1" {
         return Ok(core_only_engine());
@@ -280,9 +294,9 @@ fn engine_for(o: &Opt, signature: &[u8]) -> Result<FullEngine, String> {
             .iter()
             .any(|omission| !omission.starts_with("PAQ worker root:"));
     if required_provider_failure {
-        return Err(format!(
-            "selected archive cannot load required providers: {}",
-            omissions.join("; ")
+        return Err(render_required_provider_unavailable(
+            &crate::i18n::Localizer::english(),
+            &omissions.join("; "),
         ));
     }
     if !omissions.is_empty() && (o.explain || o.verbose) {
@@ -726,5 +740,94 @@ pub(crate) fn report_selection(report: &selection::SelectionReport) {
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod required_provider_i18n_tests {
+    use super::*;
+    use crate::i18n::{
+        definitions, Catalog, Direction, Localizer, Message, Number,
+        ParameterKind, PluralCategory, RenderError, Value,
+    };
+
+    const ID: &str = "cli.provider.required_unavailable";
+
+    struct Fixture {
+        pattern: Option<&'static str>,
+        direction: Direction,
+    }
+
+    impl Catalog for Fixture {
+        fn locale(&self) -> &str { "test" }
+        fn direction(&self) -> Direction { self.direction }
+        fn pattern(&self, id: &str, _: PluralCategory) -> Option<&str> {
+            if id == ID { self.pattern } else { None }
+        }
+        fn plural_category(&self, _: &Number) -> PluralCategory {
+            PluralCategory::Other
+        }
+        fn format_number(&self, number: &Number) -> String { number.to_string() }
+    }
+
+    // These authored tests run against the composed generated definition set.
+    // The source fragment is authoritative; the sole catalog writer generates it.
+    #[test]
+    fn message_keeps_stable_id_typed_detail_and_exact_english_wrapper() {
+        let detail = "JPEG XL bridge: unavailable; spatial bridge: unavailable";
+        let message = required_provider_unavailable_message(detail);
+        assert_eq!(message.id, ID);
+        assert_eq!(message.args.len(), 1);
+        assert_eq!(message.args.get("detail"), Some(&Value::Text(detail.to_owned())));
+        let definition = definitions().iter().find(|entry| entry.id == ID)
+            .expect("source fragment must be in the composed generated catalog");
+        assert_eq!(definition.parameters.len(), 1);
+        assert_eq!(definition.parameters[0].name, "detail");
+        assert_eq!(definition.parameters[0].kind, ParameterKind::Text);
+        assert_eq!(definition.plural, None);
+        assert_eq!(definition.other, "selected archive cannot load required providers: {detail}");
+        assert_eq!(
+            render_required_provider_unavailable(&Localizer::english(), detail),
+            format!("selected archive cannot load required providers: {detail}")
+        );
+    }
+
+    #[test]
+    fn missing_or_invalid_patterns_fall_back_as_a_complete_english_wrapper() {
+        let detail = "bridge {literal}: unavailable";
+        for pattern in [None, Some("{"), Some("translation {wrong}"), Some("translation omits detail")] {
+            let catalog = Fixture { pattern, direction: Direction::Ltr };
+            assert_eq!(
+                Localizer::new(&catalog).render(&required_provider_unavailable_message(detail)),
+                Ok(format!("selected archive cannot load required providers: {detail}"))
+            );
+        }
+    }
+
+    #[test]
+    fn absent_extra_or_wrongly_typed_message_arguments_remain_invalid() {
+        let catalog = Fixture { pattern: Some("provider {detail}"), direction: Direction::Ltr };
+        for message in [
+            Message::new(ID),
+            required_provider_unavailable_message("detail").arg("extra", Value::Text("extra".into())),
+            Message::new(ID).arg("detail", Value::Code("detail".into())),
+        ] {
+            assert_eq!(Localizer::new(&catalog).render(&message), Err(RenderError::InvalidArguments));
+        }
+    }
+
+    #[test]
+    fn unicode_braces_repeated_placeholders_and_rtl_detail_remain_literal() {
+        let detail = "桥{provider} e\u{301} 🧭 abcאב";
+        let ltr = Fixture { pattern: Some("Provider: {detail} / {detail}"), direction: Direction::Ltr };
+        assert_eq!(
+            Localizer::new(&ltr).render(&required_provider_unavailable_message(detail)),
+            Ok(format!("Provider: {detail} / {detail}"))
+        );
+        let rtl = Fixture { pattern: Some("مزوّد {detail} ثم {detail}"), direction: Direction::Rtl };
+        assert_eq!(
+            Localizer::new(&rtl).render(&required_provider_unavailable_message(detail)),
+            Ok(format!("مزوّد \u{2068}{detail}\u{2069} ثم \u{2068}{detail}\u{2069}"))
+        );
     }
 }

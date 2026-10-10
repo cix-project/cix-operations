@@ -101,7 +101,7 @@ def _argument_parser(program: str) -> argparse.ArgumentParser:
     parser.add_argument("--json", action="store_true", help="JSON identifier metadata or decoder completion; requires --list or --test")
     parser.add_argument("-d", "--decompress", action="store_true")
     parser.add_argument("-c", "--stdout", action="store_true")
-    parser.add_argument("-o", "--output", type=Path)
+    parser.add_argument("-o", "--output", type=Path, help="output file; '-' means binary stdout for a single ordinary operation")
     parser.add_argument("-f", "--force", action="store_true")
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--memory", type=memory, default=engine.DEFAULT_MEMORY)
@@ -259,6 +259,10 @@ def main(argv: list[str] | None = None) -> int:
     _validate_batch_plan(parser, args, inputs)
     selected_profile = _profile(args)
     if len(inputs) == 1:
+        # Preserve original conflict/inspection/batch refusals before normalization.
+        if args.output == Path("-"):
+            args.stdout = True
+            args.output = None
         args.input = inputs[0]
         return _run_one(parser, args, selected_profile)
     failures = 0

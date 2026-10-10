@@ -850,6 +850,39 @@ fn run_one(o: &mut Opt) -> Result<(), String> {
     Ok(())
 }
 
+/// Human presentation for one failed input; codec errors retain their legacy detail.
+fn file_error_message(input: &str, detail: &str) -> crate::i18n::Message {
+    crate::i18n::Message::new("cli.file.error")
+        .arg("path", crate::i18n::Value::Path(input.to_owned()))
+        .arg("detail", crate::i18n::Value::Text(detail.to_owned()))
+}
+
+fn file_error_localizer(
+    lookup: impl Fn(&str) -> Option<String>,
+) -> crate::i18n::Localizer<'static> {
+    // Resolve preferences only at the executable boundary. English is the only
+    // shipped catalog; an unsupported preference selects its complete fallback.
+    crate::i18n::locale_preferences(None, lookup)
+        .into_iter()
+        .find_map(|locale| match locale.as_str() {
+            "en" => Some(crate::i18n::Localizer::english()),
+            _ => None,
+        })
+        .unwrap_or_else(crate::i18n::Localizer::english)
+}
+
+fn render_file_error(
+    localizer: &crate::i18n::Localizer<'_>,
+    input: &str,
+    detail: &str,
+) -> String {
+    localizer
+        .render(&file_error_message(input, detail))
+        // A catalog contract defect must not replace the original diagnostic
+        // with a panic. Keep the prior complete English display as a last resort.
+        .unwrap_or_else(|_| format!("cix: {input}: {detail}"))
+}
+
 fn run() -> Result<(), String> {
     let mut o = parse()?;
     validate_options(&mut o)?;
@@ -860,7 +893,8 @@ fn run() -> Result<(), String> {
         file_options.input = input.clone();
         if let Err(error) = run_one(&mut file_options) {
             failures += 1;
-            eprintln!("cix: {input}: {error}");
+            let localizer = file_error_localizer(|name| env::var(name).ok());
+            eprintln!("{}", render_file_error(&localizer, &input, &error));
         }
     }
     if failures == 0 {
@@ -1577,5 +1611,80 @@ mod policy_tests {
         assert_eq!(normalized_program_name("UNCIX", true), "uncix");
         assert_eq!(normalized_program_name("uncix.exe", false), "uncix.exe");
         assert_eq!(normalized_program_name("Uncix", false), "Uncix");
+    }
+}
+
+#[cfg(test)]
+mod file_error_i18n_tests {
+    use super::{file_error_localizer, file_error_message, render_file_error};
+    use crate::i18n::{Catalog, Direction, Localizer, Number, PluralCategory, Value};
+
+    struct PatternCatalog(Option<&'static str>);
+
+    impl Catalog for PatternCatalog {
+        fn locale(&self) -> &str { "fr" }
+        fn direction(&self) -> Direction { Direction::Ltr }
+        fn pattern(&self, id: &str, _: PluralCategory) -> Option<&str> {
+            if id == "cli.file.error" { self.0 } else { None }
+        }
+        fn plural_category(&self, _: &Number) -> PluralCategory {
+            PluralCategory::Other
+        }
+        fn format_number(&self, number: &Number) -> String { number.to_string() }
+    }
+
+    #[test]
+    fn message_keeps_id_typed_arguments_and_literal_values() {
+        let path = "résumé-{detail}.cix";
+        let detail = "bad {path} {{literal}}";
+        let message = file_error_message(path, detail);
+        assert_eq!(message.id, "cli.file.error");
+        assert_eq!(message.args.len(), 2);
+        assert_eq!(message.args["path"], Value::Path(path.to_owned()));
+        assert_eq!(message.args["detail"], Value::Text(detail.to_owned()));
+        assert_eq!(
+            render_file_error(&Localizer::english(), path, detail),
+            "cix: résumé-{detail}.cix: bad {path} {{literal}}"
+        );
+    }
+
+    #[test]
+    fn shipped_catalog_selection_uses_complete_english_fallback() {
+        for (key, value) in [
+            ("LC_ALL", "C"),
+            ("LC_ALL", "POSIX"),
+            ("CIX_LOCALE", "zz-ZZ"),
+            ("CIX_LOCALE", "en_US.UTF-8"),
+        ] {
+            let localizer = file_error_localizer(|name| {
+                if name == key {
+                    Some(value.to_owned())
+                } else if name == "LANGUAGE" {
+                    Some("fr".to_owned())
+                } else {
+                    None
+                }
+            });
+            assert_eq!(localizer.locale(), "en");
+            assert_eq!(
+                render_file_error(&localizer, "input.cix", "legacy detail"),
+                "cix: input.cix: legacy detail"
+            );
+        }
+    }
+
+    #[test]
+    fn missing_or_invalid_translation_falls_back_as_one_message() {
+        for pattern in [None, Some("erreur: {path}: {missing}")] {
+            let catalog = PatternCatalog(pattern);
+            assert_eq!(
+                render_file_error(
+                    &Localizer::new(&catalog),
+                    "résumé-{detail}.cix",
+                    "bad {path}"
+                ),
+                "cix: résumé-{detail}.cix: bad {path}"
+            );
+        }
     }
 }

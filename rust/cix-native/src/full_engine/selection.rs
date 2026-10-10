@@ -171,6 +171,33 @@ pub fn minimum_whole_input_memory(
         output_bytes,
     )
 }
+/// Reservation for the baseline producer allowed by the native constraints.
+/// A forced native wire excludes the stored baseline and must admit the same
+/// native plan charged by the scheduler. This is admission, not codec success.
+pub fn minimum_whole_input_memory_constrained(
+    input_bytes: usize,
+    output_bytes: usize,
+    memory_bytes: usize,
+    constraints: &WholeConstraints,
+) -> Result<usize, String> {
+    if constraints.native.forces_native_container() {
+        checked_add(
+            checked_add(input_bytes, native_plan_memory(input_bytes, memory_bytes)?)?,
+            output_bytes,
+        )
+    } else {
+        minimum_whole_input_memory(input_bytes, output_bytes)
+    }
+}
+fn native_plan_memory(input_bytes: usize, memory_bytes: usize) -> Result<usize, String> {
+    let scaled_input = input_bytes
+        .checked_mul(12)
+        .ok_or("native reservation overflow")?;
+    let native_budget = memory_bytes
+        .saturating_sub(checked_add(scaled_input, 256 * MIB)?)
+        .clamp(64 * MIB, NATIVE_BASE);
+    checked_add(native_budget, checked_add(scaled_input, 128 * MIB)?)
+}
 fn raw_plan_memory(input_bytes: usize) -> Result<usize, String> {
     checked_add(
         input_bytes
@@ -237,13 +264,6 @@ fn plans(
         });
         next_priority += 1;
     }
-    let native_budget = limits
-        .memory_bytes
-        .saturating_sub(checked_add(
-            n.checked_mul(12).ok_or("native reservation overflow")?,
-            256 * MIB,
-        )?)
-        .clamp(64 * MIB, NATIVE_BASE);
     out.push(Plan {
         id: "native".into(),
         priority: next_priority,
@@ -251,13 +271,7 @@ fn plans(
             profile,
             constraints: constraints.native.clone(),
         },
-        memory: checked_add(
-            native_budget,
-            checked_add(
-                n.checked_mul(12).ok_or("native reservation overflow")?,
-                128 * MIB,
-            )?,
-        )?,
+        memory: native_plan_memory(n, limits.memory_bytes)?,
         workers: limits.workers,
         temporary: temp,
     });
@@ -326,7 +340,10 @@ fn plans(
                 "specialist-catalogue-discovery",
                 "FAST skips specialist discovery; input eligibility not evaluated",
             ),
-            ("heterogeneous-cixh1-v1", "FAST omits mixed whole-input trials"),
+            (
+                "heterogeneous-cixh1-v1",
+                "FAST omits mixed whole-input trials",
+            ),
         ] {
             trials.push(Trial {
                 id: id.into(),
@@ -900,6 +917,42 @@ mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
+    #[test]
+    fn constrained_admission_matches_native_scheduler_reservation() {
+        let constraints = WholeConstraints {
+            native: native_portfolio::NativePortfolioConstraints {
+                formats: Some(vec!["cixg1".into()]),
+                ..Default::default()
+            },
+        };
+        for n in [0, 4097, 196613] {
+            for memory in [64 * MIB, 256 * MIB] {
+                let output = n + 2 * MIB;
+                let required =
+                    minimum_whole_input_memory_constrained(n, output, memory, &constraints)
+                        .unwrap();
+                assert_eq!(
+                    required,
+                    n + native_plan_memory(n, memory).unwrap() + output
+                );
+                assert_eq!(required <= memory, memory == 256 * MIB);
+                assert_eq!(
+                    minimum_whole_input_memory_constrained(
+                        n,
+                        output,
+                        memory,
+                        &WholeConstraints::default()
+                    )
+                    .unwrap(),
+                    minimum_whole_input_memory(n, output).unwrap()
+                );
+            }
+        }
+        assert!(
+            minimum_whole_input_memory_constrained(usize::MAX, 1, 64 * MIB, &constraints).is_err()
+        );
+    }
+
     #[derive(Clone)]
     struct Fake {
         live: Arc<AtomicUsize>,
@@ -995,7 +1048,10 @@ mod tests {
 
     #[test]
     fn default_512m_admits_and_records_a_generic_mixed_trial() {
-        let source = include_bytes!(concat!(env!("CIX_DATA_ROOT"), "/fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/regions/mixed.bin"));
+        let source = include_bytes!(concat!(
+            env!("CIX_DATA_ROOT"),
+            "/fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/regions/mixed.bin"
+        ));
         let limits = SelectionLimits {
             memory_bytes: 512 << 20,
             workers: 1,
@@ -1028,7 +1084,10 @@ mod tests {
 
     #[test]
     fn malformed_optional_providers_do_not_suppress_generic_mixed_carrier() {
-        let source = include_bytes!(concat!(env!("CIX_DATA_ROOT"), "/fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/regions/mixed.bin"));
+        let source = include_bytes!(concat!(
+            env!("CIX_DATA_ROOT"),
+            "/fixtures/2212daa2f4fc44d123194dcef1e8734132bf8345/regions/mixed.bin"
+        ));
         let executor = NativeExecutor {
             providers: ProviderConfig {
                 backends: TrustedBackendPaths {
@@ -1270,14 +1329,20 @@ mod cancellation_regressions {
         )
         .unwrap();
         assert_eq!(
-            admitted.iter().map(|plan| plan.id.as_str()).collect::<Vec<_>>(),
+            admitted
+                .iter()
+                .map(|plan| plan.id.as_str())
+                .collect::<Vec<_>>(),
             vec!["raw", "native"]
         );
         assert_eq!(admitted[0].priority, 0);
         assert_eq!(admitted[1].priority, 1);
         assert!(discovery.is_empty());
         assert_eq!(
-            trials.iter().map(|trial| trial.id.as_str()).collect::<Vec<_>>(),
+            trials
+                .iter()
+                .map(|trial| trial.id.as_str())
+                .collect::<Vec<_>>(),
             vec![
                 "paq-v216-8",
                 "paq-v215-8",
@@ -1307,15 +1372,14 @@ mod cancellation_regressions {
             native_wins: bool,
         }
         impl CandidateExecutor for OnlyFast {
-            fn run(
-                &self,
-                plan: &Plan,
-                _: &[u8],
-                _: &SelectionLimits,
-            ) -> Result<Vec<u8>, String> {
+            fn run(&self, plan: &Plan, _: &[u8], _: &SelectionLimits) -> Result<Vec<u8>, String> {
                 assert!(matches!(plan.kind, PlanKind::Raw | PlanKind::Native { .. }));
                 self.calls.lock().unwrap().push(plan.id.clone());
-                let bytes = if self.native_wins && plan.id == "native" { 6 } else { 7 };
+                let bytes = if self.native_wins && plan.id == "native" {
+                    6
+                } else {
+                    7
+                };
                 Ok(vec![0; bytes])
             }
         }
@@ -1325,16 +1389,27 @@ mod cancellation_regressions {
                 b"policy accounting must not change the winner",
                 SelectionProfile::Fast,
                 limits(None),
-                OnlyFast { calls: calls.clone(), native_wins },
+                OnlyFast {
+                    calls: calls.clone(),
+                    native_wins,
+                },
             )
             .unwrap();
             let mut executed = calls.lock().unwrap().clone();
             executed.sort();
             assert_eq!(executed, vec!["native", "raw"]);
-            assert_eq!(result.report.selected, if native_wins { "native" } else { "raw" });
+            assert_eq!(
+                result.report.selected,
+                if native_wins { "native" } else { "raw" }
+            );
             assert_eq!(result.archive.len(), if native_wins { 6 } else { 7 });
             assert_eq!(
-                result.report.trials.iter().filter(|trial| trial.status == TrialStatus::ProfileOmitted).count(),
+                result
+                    .report
+                    .trials
+                    .iter()
+                    .filter(|trial| trial.status == TrialStatus::ProfileOmitted)
+                    .count(),
                 5
             );
         }

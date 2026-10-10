@@ -17,6 +17,8 @@ import time
 import uuid
 from dataclasses import dataclass, field
 
+from help_catalog import argparse_description, argparse_help
+
 INPUT_MAX = 65536
 ARCHIVE_MAX = 147456
 JSON_MAX = 16384
@@ -719,10 +721,10 @@ class Parser(argparse.ArgumentParser):
         raise Failure(2, message)
 
 
-def main(argv=None):
-    parser = Parser(description=__doc__)
+def build_parser(*, catalog=None):
+    parser = Parser(description=argparse_description("rclone.help.description", catalog=catalog))
     parser.add_argument("--admission", required=True, type=Path,
-                        help="canonical explicit qualified runtime admission; not supplied by source")
+                        help=argparse_help("rclone.help.admission", catalog=catalog))
     subs = parser.add_subparsers(dest="operation", required=True)
     for name, options in {
         "pack": ("input", "bundle-root", "work-root"),
@@ -734,6 +736,11 @@ def main(argv=None):
         child = subs.add_parser(name)
         for option in options:
             child.add_argument("--" + option, type=Path, required=True)
+    return parser
+
+
+def main(argv=None):
+    parser = build_parser()
     engine = None
     operation_id = uuid.uuid4().hex
     try:

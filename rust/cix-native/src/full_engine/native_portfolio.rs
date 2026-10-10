@@ -352,6 +352,123 @@ where
         Ok(())
     })
 }
+/// Fixed caller-owned storage, charged separately from codec reservations.
+/// Observes native-family trials (including validation) and CIXB1 encodes.
+/// Baseline/FAST/DEFAULT and unattempted policy omissions are not observed.
+/// Elapsed is wall time, not CPU time, acceptance or intermediate progress.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum NativeTrialTerminal {
+    Completed,
+    Deadline,
+    Cancelled,
+    CancelledOrDeadline,
+    NativeError,
+    NotAdmitted,
+}
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct NativeTrialObservation {
+    pub id: [u8; 128],
+    pub id_bytes: usize,
+    pub id_truncated: bool,
+    pub elapsed: Option<Duration>,
+    pub terminal: NativeTrialTerminal,
+    /// Complete serialized archive size on successful operation only.
+    pub archive_bytes: Option<usize>,
+}
+#[derive(Clone, Copy, Debug)]
+pub struct NativeTrialObservations {
+    pub records: [Option<NativeTrialObservation>; MAX_DIAGNOSTICS],
+    pub len: usize,
+    pub dropped: usize,
+}
+pub struct NativeTrialTrace(std::sync::Mutex<NativeTrialObservations>);
+impl Default for NativeTrialTrace {
+    fn default() -> Self {
+        Self(std::sync::Mutex::new(NativeTrialObservations {
+            records: [None; MAX_DIAGNOSTICS],
+            len: 0,
+            dropped: 0,
+        }))
+    }
+}
+impl NativeTrialTrace {
+    /// Concurrent records use terminal order, independent of canonical
+    /// selection order. Reuse appends up to the fixed cap; default is empty.
+    pub fn snapshot(&self) -> NativeTrialObservations {
+        *self.0.lock().unwrap_or_else(|p| p.into_inner())
+    }
+    fn record(
+        &self,
+        id: &str,
+        elapsed: Option<Duration>,
+        terminal: NativeTrialTerminal,
+        archive_bytes: Option<usize>,
+    ) {
+        let mut state = self.0.lock().unwrap_or_else(|p| p.into_inner());
+        if state.len == MAX_DIAGNOSTICS {
+            state.dropped = state.dropped.saturating_add(1);
+            return;
+        }
+        let mut name = [0; 128];
+        let n = id.len().min(128);
+        name[..n].copy_from_slice(&id.as_bytes()[..n]);
+        let index = state.len;
+        state.records[index] = Some(NativeTrialObservation {
+            id: name,
+            id_bytes: n,
+            id_truncated: n != id.len(),
+            elapsed,
+            terminal,
+            archive_bytes,
+        });
+        state.len += 1;
+    }
+}
+fn observed_terminal<T>(result: &Result<T, String>) -> NativeTrialTerminal {
+    match result {
+        Ok(_) => NativeTrialTerminal::Completed,
+        Err(e) if e == crate::limits::CANCELLED_ERROR || e == crate::limits::INTERRUPTED_ERROR => {
+            NativeTrialTerminal::Cancelled
+        }
+        Err(e) if e == "native portfolio cancelled or deadline exceeded" => {
+            NativeTrialTerminal::CancelledOrDeadline
+        }
+        Err(e) if e.contains("deadline") => NativeTrialTerminal::Deadline,
+        Err(_) => NativeTrialTerminal::NativeError,
+    }
+}
+fn observe_trial<T>(
+    trace: Option<&NativeTrialTrace>,
+    id: &str,
+    run: impl FnOnce() -> Result<T, String>,
+    bytes: impl FnOnce(&T) -> usize,
+) -> Result<T, String> {
+    // No trace clock, lock or allocation on the disabled path.
+    let Some(trace) = trace else {
+        return run();
+    };
+    let started = Instant::now();
+    let result = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(run)) {
+        Ok(result) => result,
+        Err(payload) => {
+            trace.record(
+                id,
+                Some(started.elapsed()),
+                NativeTrialTerminal::NativeError,
+                None,
+            );
+            std::panic::resume_unwind(payload)
+        }
+    };
+    trace.record(
+        id,
+        Some(started.elapsed()),
+        observed_terminal(&result),
+        result.as_ref().ok().map(bytes),
+    );
+    result
+}
+
 fn omission(
     out: &mut Vec<NativePortfolioCandidate>,
     id: impl Into<String>,
@@ -592,6 +709,7 @@ fn run_native_family(
     selected: &mut String,
     diagnostics: &mut Vec<NativePortfolioCandidate>,
     specs: Vec<NativeTrialSpec>,
+    trace: Option<&NativeTrialTrace>,
 ) -> Result<(), String> {
     // Preserve serial incumbent eligibility when the caller has one worker:
     // later encodes see an earlier improved winner and may be prefix-pruned.
@@ -599,12 +717,24 @@ fn run_native_family(
         for spec in specs {
             let winner_len = winner.len();
             let winner_capacity = winner.capacity();
+            if let Some(trace) = trace {
+                if family_admission(o, input.len(), winner_capacity, 1).is_none() {
+                    trace.record(&spec.id, None, NativeTrialTerminal::NotAdmitted, None);
+                }
+            }
             schedule_native_family(
                 vec![spec],
                 o,
                 input.len(),
                 winner_capacity,
-                |spec, memory| run_native_trial(input, o, winner_len, memory, spec),
+                |spec, memory| {
+                    observe_trial(
+                        trace,
+                        &spec.id,
+                        || run_native_trial(input, o, winner_len, memory, spec),
+                        |output| output.candidate.len(),
+                    )
+                },
                 |outcomes| accept_native_outcomes(outcomes, o, winner, selected, diagnostics),
             )?;
         }
@@ -616,12 +746,26 @@ fn run_native_family(
     // otherwise a result accepted after wave one could enlarge the retained
     // winner beyond the admission calculated for wave two.
     let winner_capacity = o.output_bytes;
+    if let Some(trace) = trace {
+        if family_admission(o, input.len(), winner_capacity, specs.len()).is_none() {
+            for spec in &specs {
+                trace.record(&spec.id, None, NativeTrialTerminal::NotAdmitted, None);
+            }
+        }
+    }
     schedule_native_family(
         specs,
         o,
         input.len(),
         winner_capacity,
-        |spec, memory| run_native_trial(input, o, winner_len, memory, spec),
+        |spec, memory| {
+            observe_trial(
+                trace,
+                &spec.id,
+                || run_native_trial(input, o, winner_len, memory, spec),
+                |output| output.candidate.len(),
+            )
+        },
         |outcomes| accept_native_outcomes(outcomes, o, winner, selected, diagnostics),
     )
 }
@@ -682,6 +826,18 @@ pub fn select_constrained(
     input: &[u8],
     options: &NativePortfolioOptions,
     constraints: &NativePortfolioConstraints,
+) -> Result<NativePortfolioResult, String> {
+    select_constrained_observed(input, options, constraints, None)
+}
+
+/// Optional bounded observations survive an Err through caller-owned trace.
+/// This does not change errors, candidate order, wire or selection policy.
+/// Charge `size_of::<NativeTrialTrace>()` as additional caller storage.
+pub fn select_constrained_observed(
+    input: &[u8],
+    options: &NativePortfolioOptions,
+    constraints: &NativePortfolioConstraints,
+    trace: Option<&NativeTrialTrace>,
 ) -> Result<NativePortfolioResult, String> {
     options.validate(input.len())?;
     if constraints.formats.as_ref().is_some_and(|formats| {
@@ -945,6 +1101,7 @@ pub fn select_constrained(
                     },
                 })
                 .collect(),
+            trace,
         )?;
     } else if !cixg_pairs.is_empty() {
         for (format, block) in cixg_pairs {
@@ -990,6 +1147,7 @@ pub fn select_constrained(
                         },
                     })
                     .collect(),
+                trace,
             )?;
         } else {
             for block in &blocks {
@@ -1030,7 +1188,12 @@ pub fn select_constrained(
             omission(&mut diagnostics, descriptor.id, reason.reason);
             continue;
         }
-        let archive = match descriptor.full_archive_encode(input) {
+        let archive = match observe_trial(
+            trace,
+            descriptor.id,
+            || descriptor.full_archive_encode(input),
+            |archive| archive.len(),
+        ) {
             Ok(v) => v,
             Err(e) if resource_error(&e) || candidate_rejection(&e) => {
                 if stopped(options) {
@@ -1479,5 +1642,95 @@ mod tests {
         )
         .expect("selected archive restores independently");
         assert_eq!(restored, input);
+    }
+}
+
+#[cfg(test)]
+mod trial_trace_tests {
+    use super::*;
+    #[test]
+    fn terminal_trace_preserves_results_and_caps_storage() {
+        let trace = NativeTrialTrace::default();
+        let value = observe_trial(Some(&trace), "success", || Ok(vec![1u8; 47]), Vec::len).unwrap();
+        assert_eq!(value.len(), 47);
+        for (error, terminal) in [
+            (crate::limits::DEADLINE_ERROR, NativeTrialTerminal::Deadline),
+            (
+                crate::limits::CANCELLED_ERROR,
+                NativeTrialTerminal::Cancelled,
+            ),
+            (
+                crate::limits::INTERRUPTED_ERROR,
+                NativeTrialTerminal::Cancelled,
+            ),
+            (
+                "native portfolio cancelled or deadline exceeded",
+                NativeTrialTerminal::CancelledOrDeadline,
+            ),
+            ("native provider failed", NativeTrialTerminal::NativeError),
+        ] {
+            let result: Result<Vec<u8>, String> =
+                observe_trial(Some(&trace), error, || Err(error.into()), Vec::len);
+            assert_eq!(result.unwrap_err(), error);
+            let state = trace.snapshot();
+            assert_eq!(state.records[state.len - 1].unwrap().terminal, terminal);
+        }
+        trace.record("not admitted", None, NativeTrialTerminal::NotAdmitted, None);
+        let state = trace.snapshot();
+        assert_eq!(state.records[0].unwrap().archive_bytes, Some(47));
+        assert_eq!(state.records[6].unwrap().elapsed, None);
+        assert!(state.records[1].unwrap().archive_bytes.is_none());
+        for _ in 0..100 {
+            trace.record(
+                &"x".repeat(129),
+                Some(Duration::ZERO),
+                NativeTrialTerminal::Completed,
+                Some(0),
+            );
+        }
+        let state = trace.snapshot();
+        assert_eq!(state.len, MAX_DIAGNOSTICS);
+        assert_eq!(state.dropped, 43);
+        assert!(state.records[7].unwrap().id_truncated);
+    }
+    #[test]
+    fn disabled_trace_calls_once_and_propagates_exact_error() {
+        let mut calls = 0;
+        let result: Result<Vec<u8>, String> = observe_trial(
+            None,
+            "disabled",
+            || {
+                calls += 1;
+                Err("exact error".into())
+            },
+            Vec::len,
+        );
+        assert_eq!(calls, 1);
+        assert_eq!(result.unwrap_err(), "exact error");
+    }
+}
+
+#[cfg(test)]
+mod trace_panic_test {
+    use super::*;
+    #[test]
+    fn observed_panic_is_recorded_and_resumed() {
+        let trace = NativeTrialTrace::default();
+        let panic = std::panic::catch_unwind(|| {
+            let _: Result<Vec<u8>, String> = observe_trial(
+                Some(&trace),
+                "panicked",
+                || panic!("original panic"),
+                Vec::len,
+            );
+        });
+        assert!(panic.is_err());
+        let state = trace.snapshot();
+        assert_eq!(state.len, 1);
+        assert_eq!(
+            state.records[0].unwrap().terminal,
+            NativeTrialTerminal::NativeError
+        );
+        assert_eq!(state.records[0].unwrap().archive_bytes, None);
     }
 }

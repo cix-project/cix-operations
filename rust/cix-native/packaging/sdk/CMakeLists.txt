@@ -87,6 +87,7 @@ install(FILES
     "${CIX_SOURCE_ROOT}/include/cix.hpp"
     "${CIX_SOURCE_ROOT}/include/cix_stream.h"
     "${CIX_SOURCE_ROOT}/include/cix_stream.hpp"
+    "${CIX_SOURCE_ROOT}/include/cix_iostream.hpp"
     "${CIX_SOURCE_ROOT}/include/cix_stream_callbacks.hpp"
     "${CIX_SOURCE_ROOT}/include/cix_formats.h"
     "${CIX_SOURCE_ROOT}/include/cix_formats.hpp"
@@ -125,6 +126,9 @@ install(FILES "${CIX_SOURCE_ROOT}/examples/dictionary.c"
     DESTINATION "${CMAKE_INSTALL_DOCDIR}/examples")
 
 install(FILES "${CMAKE_CURRENT_LIST_DIR}/sdk-error-messages.json"
+    DESTINATION "${CMAKE_INSTALL_DOCDIR}")
+
+install(FILES "${CMAKE_CURRENT_LIST_DIR}/IOSTREAM.md"
     DESTINATION "${CMAKE_INSTALL_DOCDIR}")
 
 # Ownership-checked plan/removal is currently supported on Unix only. Other

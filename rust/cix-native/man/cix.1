@@ -47,6 +47,18 @@ by the command, such as
 FAST and the default profile start at 512 MiB. An explicit value is never
 raised automatically.
 .TP
+.BR \-\-max-output " " \fISIZE\fR
+Limit decoded CIX bytes when using
+.BR \-d ,
+.BR \-t ,
+or
+.BR \-l .
+This option is rejected during compression and with explicit standard-format
+options. It is optional in the native CLI; zero allows only zero decoded bytes.
+See
+.BR uncix (1)
+for size syntax, existing route limits, and output-failure behavior.
+.TP
 .BR \-\-threads " " \fIN\fR
 Set the worker limit from 1 through 20. The default is up to four available
 CPUs. More than one worker is supported only for native CIXG1/CIXG2 block or

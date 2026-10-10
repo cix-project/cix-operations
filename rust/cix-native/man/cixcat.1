@@ -3,6 +3,8 @@
 cixcat \- restore a CIX archive to standard output
 .SH SYNOPSIS
 .B cixcat
+.RB [ \-\-max-output
+.IR SIZE ]
 .RI [ archive ]
 .SH DESCRIPTION
 .B cixcat
@@ -19,6 +21,13 @@ cixcat backup.tar.cix | tar -x
 .EE
 .SH OPTIONS
 .TP
+.BR \-\-max-output " " \fISIZE\fR
+Limit decoded CIX bytes. Zero allows only zero decoded bytes. Omitting the
+option preserves existing native route limits; an explicit value never
+increases those limits. See
+.BR uncix (1)
+for size syntax and supported modes.
+.TP
 .BR \-h , " " \-\-help
 Show command usage.
 .TP
@@ -27,6 +36,11 @@ Show the CIX version and supported container identifiers.
 .SH RESOURCE LIMITS
 The decoder starts with a 6 GiB accounted working-memory admission limit unless an explicit limit is supplied. This
 is not an aggregate-process RSS guarantee; apply normal operating-system process limits when using CIX in an automated pipeline.
+.PP
+Standard output is not transactional. If restoration exceeds
+.BR \-\-max-output ,
+the command fails but may already have written a decoded prefix no longer
+than the budget.
 .SH EXIT STATUS
 0 indicates success. A nonzero status indicates invalid input, an integrity
 failure, I/O failure, resource admission failure, or interruption.

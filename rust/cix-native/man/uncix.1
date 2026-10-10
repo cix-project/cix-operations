@@ -7,6 +7,8 @@ uncix \- restore, test, or inspect a CIX archive
 .RB [ \-f ]
 .RB [ \-k ]
 .RB [ \-t | \-l ]
+.RB [ \-\-max-output
+.IR SIZE ]
 .RB [ \-o
 .IR file ]
 .RI [ archive ]
@@ -38,7 +40,28 @@ Accepted for compatibility. Input archives are retained by default.
 Test archive integrity without writing restored bytes.
 .TP
 .B \-l
-List archive information on standard error while restoring.
+Decode and verify the archive without writing restored bytes, then list
+archive information on standard error.
+.TP
+.BR \-\-max-output " " \fISIZE\fR
+Limit decoded CIX bytes per archive in restoration, integrity-test, and list
+modes. The limit counts restored bytes, not diagnostic text. A value of zero
+allows only zero decoded bytes; it does not mean unlimited.
+.IP
+SIZE is a nonnegative integer byte count, optionally followed by a
+case-insensitive suffix:
+.BR B ,
+.BR K / KB / KiB ,
+.BR M / MB / MiB ,
+or
+.BR G / GB / GiB .
+B means bytes. The K, M, and G suffix families use binary multipliers of
+1024, 1048576, and 1073741824 respectively.
+For example, 1MiB means 1048576 bytes. Missing, malformed, and overflowing
+values are rejected.
+.IP
+This option applies only to CIX archives. Explicit standard-format options
+cannot be combined with it.
 .TP
 .BR \-h , " " \-\-help
 Show command usage.
@@ -50,6 +73,20 @@ The decoder starts with a 6 GiB accounted working-memory admission limit unless 
 is not an aggregate-process RSS guarantee; use ordinary operating-system process limits when restoring untrusted archives. Compression
 options, including effort, route, format, block-size, profile, and parallelism,
 are rejected while decoding.
+.PP
+In the native CLI, omitting
+.B \-\-max-output
+preserves the existing route limits. For CIXG1, CIXG2, CIXM5, CIXM6, CIXZ1,
+and CIXB1 signatures, decoding has no additional decoded-output cap when this
+option is omitted. Other signatures retain their memory-based output budget.
+An explicit decoded-output limit never increases an existing route limit.
+Working-memory admission and other decoder limits still apply.
+.PP
+Exceeding the decoded-output budget fails the operation. For a named output,
+a decoded-output-budget failure preserves an existing destination and the
+input archive, and attempts to remove the operation's temporary output.
+Standard output is not transactional: failure may leave a decoded prefix
+no longer than the budget.
 .SH SECURITY
 Archives from untrusted sources are untrusted input. Use
 .B uncix -t

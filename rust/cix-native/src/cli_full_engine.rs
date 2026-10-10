@@ -312,10 +312,14 @@ pub(crate) fn decode<R: Read, W: Write>(
     let engine = engine_for(o, &signature)?;
     let limits = OperationLimits {
         memory_bytes: o.memory,
-        output_bytes: if native_incremental(&signature) {
-            usize::MAX
-        } else {
-            o.memory
+        output_bytes: {
+            let existing_limit = if native_incremental(&signature) {
+                usize::MAX
+            } else {
+                o.memory
+            };
+            o.max_output
+                .map_or(existing_limit, |limit| limit.min(existing_limit))
         },
         intermediate_bytes: (o.memory / 4).max(1),
         deadline: None,

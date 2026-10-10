@@ -109,7 +109,7 @@ def _argument_parser(program: str) -> argparse.ArgumentParser:
     parser.add_argument("--report", type=Path, help="complete candidate coverage and measured search report")
     parser.add_argument("--explain", action="store_true")
     parser.add_argument("--version", action="version", version="CIX " + __version__)
-    parser.add_argument("input", nargs="?", default="-")
+    parser.add_argument("input", nargs="*", default=[])
     return parser
 
 
@@ -188,6 +188,54 @@ def _destination(parser: argparse.ArgumentParser, args: argparse.Namespace, sour
     return destination
 
 
+def _read_batch_input(parser: argparse.ArgumentParser, source: Path | None, decompress: bool) -> bytes:
+    """Batch files are regular and bounded; never delegate before admission."""
+    if source is None:
+        parser.error("multiple inputs cannot contain standard input")
+    limit = TEST_INPUT_LIMIT if decompress else engine.MAX_INPUT
+    fd = os.open(source, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode):
+            parser.error("batch input must be a regular file")
+        if info.st_size > limit:
+            parser.error("batch input exceeds bounded reader")
+        with os.fdopen(fd, "rb", closefd=False) as stream:
+            data = stream.read(limit + 1)
+    finally:
+        os.close(fd)
+    if len(data) > limit:
+        parser.error("batch input exceeds bounded reader")
+    return data
+
+
+def _validate_batch_plan(parser: argparse.ArgumentParser, args: argparse.Namespace, inputs: list[str]) -> None:
+    if len(inputs) < 2:
+        return
+    if "-" in inputs:
+        parser.error("multiple inputs cannot contain standard input")
+    if args.output or args.report or (args.stdout and not (args.list or args.test)):
+        parser.error("multiple inputs require separate file outputs; no --output, --report, or binary stdout")
+    if args.list or args.test:
+        return
+    identities = {Path(name).resolve() for name in inputs}
+    outputs: set[Path] = set()
+    for name in inputs:
+        source = Path(name)
+        output = source.with_suffix("") if args.decompress and source.suffix == ".cix" else Path(str(source) + (".out" if args.decompress else ".cix"))
+        identity = output.resolve()
+        if identity in identities:
+            parser.error("derived output conflicts with an input path")
+        if identity in outputs:
+            parser.error("multiple inputs derive the same output path")
+        outputs.add(identity)
+
+
+class _BatchParser:
+    def error(self, message: str) -> None:
+        raise ValueError(message)
+
+
 def main(argv: list[str] | None = None) -> int:
     program = os.environ.get("CIX_RUNTIME_PROGRAM", "cix")
     parser = _argument_parser(program)
@@ -195,7 +243,33 @@ def main(argv: list[str] | None = None) -> int:
     args.decompress = args.decompress or program in {"uncix", "cixcat"}
     args.stdout = args.stdout or program == "cixcat"
     _validate_arguments(parser, args)
+    if args.json and not (args.list or args.test):
+        parser.error("--json requires --list or --test")
+    if (args.list or args.test) and (args.output or args.report or args.explain or args.best or args.fast or args.force):
+        parser.error("inspection cannot publish outputs or select encoding profiles")
+    inputs = args.input or ["-"]
+    _validate_batch_plan(parser, args, inputs)
     selected_profile = _profile(args)
+    if len(inputs) == 1:
+        args.input = inputs[0]
+        return _run_one(parser, args, selected_profile)
+    failures = 0
+    for name in inputs:
+        per_file = argparse.Namespace(**vars(args))
+        per_file.input = name
+        try:
+            code = _run_one(_BatchParser(), per_file, selected_profile, batch=True)
+            if code:
+                raise RuntimeError(f"operation returned status {code}")
+        except (OSError, ValueError, RuntimeError) as error:
+            failures += 1
+            print(f"cix: {json.dumps(name, ensure_ascii=False)}: {error}", file=sys.stderr)
+    if failures:
+        print(f"cix: {failures} of {len(inputs)} input files failed", file=sys.stderr)
+    return 1 if failures else 0
+
+
+def _run_one(parser: argparse.ArgumentParser, args: argparse.Namespace, selected_profile: str, *, batch: bool = False) -> int:
     source = Path(args.input) if args.input != "-" else None
     if args.json and not (args.list or args.test):
         parser.error("--json requires --list or --test")
@@ -205,6 +279,8 @@ def main(argv: list[str] | None = None) -> int:
         from .metadata import read_metadata
         report = read_metadata(source, sys.stdin.buffer)
         if args.json:
+            if batch:
+                report = {"input": args.input, **report}
             print(json.dumps(report, sort_keys=True, separators=(",", ":")))
         else:
             print(f"{report['format']} {report['archive_bytes']} bytes; integrity not checked")
@@ -218,11 +294,13 @@ def main(argv: list[str] | None = None) -> int:
                   "archive_bytes": len(data), "output_bytes": len(restored)}
         del restored
         if args.json:
+            if batch:
+                report = {"input": args.input, **report}
             print(json.dumps(report, sort_keys=True, separators=(",", ":")))
         return 0
-    if _requires_native(args, source):
+    if not batch and _requires_native(args, source):
         return _native_stream(args, selected_profile)
-    data = _read_input(parser, source)
+    data = _read_batch_input(parser, source, args.decompress) if batch else _read_input(parser, source)
     destination = _destination(parser, args, source)
     started = time.perf_counter()
     if args.decompress:

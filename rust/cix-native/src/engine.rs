@@ -2456,6 +2456,18 @@ impl M6Selection {
             self.size = size;
         }
     }
+
+    // The rank payload is also retained for the histogram candidate. Avoid
+    // duplicating it unless this exact serialized frame strictly improves
+    // the incumbent; equal-cost candidates keep the earlier mode as before.
+    fn consider_borrowed(&mut self, mode: u8, payload: &[u8], source_len: usize) {
+        let size = m6_frame_size(source_len, payload.len());
+        if size < self.size {
+            self.mode = mode;
+            self.payload = payload.to_vec();
+            self.size = size;
+        }
+    }
 }
 
 struct M6TrialContext<'a> {
@@ -2568,7 +2580,7 @@ fn m6_try_context_candidates(ctx: &mut M6TrialContext<'_>) -> Result<Option<Vec<
     let budget_skips = &mut *ctx.budget_skips;
     let multinomial = if available >= data.len().saturating_mul(32) {
         let payload = rank::encode_type_class(data)?;
-        selected.consider(1, payload.clone(), data.len());
+        selected.consider_borrowed(1, &payload, data.len());
         Some(payload)
     } else {
         budget_skips.insert(1);
@@ -5131,5 +5143,46 @@ mod timed_block_tests {
         let (got, eof) = m6_fill_block(&mut source, &mut block, -1, Some(Duration::ZERO)).unwrap();
         assert_eq!((got, eof), (2, false));
         assert_eq!(&block[..got], b"ab");
+    }
+}
+
+#[cfg(test)]
+mod m6_borrowed_rank_tests {
+    use super::*;
+    #[test]
+    fn borrowed_rank_preserves_strict_frame_selection_and_original_payload() {
+        // Exercise the actual selection helper against the previous owned
+        // path across varint boundaries and nontrivial payload lengths.
+        for source_len in [0usize, 1, 127, 128, 255, 4096, 16383, 16384] {
+            let data: Vec<u8> = (0..source_len)
+                .map(|i| (i.wrapping_mul(37) & 255) as u8)
+                .collect();
+            for payload_len in [
+                0usize, 1, 126, 127, 128, 129, 4095, 4096, 4097, 16383, 16384,
+            ] {
+                let payload: Vec<u8> = (0..payload_len)
+                    .map(|i| (i.wrapping_mul(19) & 255) as u8)
+                    .collect();
+                let retained_for_histogram = payload.clone();
+                let mut old = M6Selection::raw(&data);
+                let mut new = M6Selection::raw(&data);
+                let old_ptr = new.payload.as_ptr();
+                let old_capacity = new.payload.capacity();
+                let eligible = m6_frame_size(source_len, payload_len) < new.size;
+                old.consider(1, payload.clone(), source_len);
+                new.consider_borrowed(1, &payload, source_len);
+                assert_eq!((old.mode, old.size), (new.mode, new.size));
+                assert_eq!(old.payload, new.payload);
+                assert_eq!(payload, retained_for_histogram);
+                if !eligible {
+                    assert_eq!(new.payload.as_ptr(), old_ptr);
+                    assert_eq!(new.payload.capacity(), old_capacity);
+                }
+                // Repeating the equal-sized candidate must retain first mode.
+                new.consider_borrowed(99, &payload, source_len);
+                assert_eq!((old.mode, old.size), (new.mode, new.size));
+                assert_eq!(old.payload, new.payload);
+            }
+        }
     }
 }

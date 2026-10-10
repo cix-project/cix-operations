@@ -3,13 +3,16 @@
 `cix_native::standard_stream` incrementally encodes and decodes ordinary gzip,
 zlib and raw DEFLATE through borrowed `Read` and `Write` values.
 
-**Candidate status (11 October 2026):** this guide describes
-[PR70](https://github.com/cix-project/cix-operations/pull/70) at commit
+**Integration status (11 October 2026):** this guide describes the API from
+[PR70](https://github.com/cix-project/cix-operations/pull/70) at qualified revision
 `d4b6602cf7c15a6fbddef2565989a191d855ef92`
 (native tree `552f6de6368042e3979aa15b340436f2cc8b64d3`).
-The PR is open and draft. Select a library built from this revision; package
-version `0.1.0` alone does not identify this API. Integration and release
-availability remain separate from the qualification below.
+PR70 was merged as commit
+[`7135d4c77caec187d84c74640c2af4e516dc50ab`](https://github.com/cix-project/cix-operations/commit/7135d4c77caec187d84c74640c2af4e516dc50ab),
+preserving the reviewed public export, implementation and contract-test bytes.
+Select a library built from this merge; package version `0.1.0` alone does
+not identify this API. Release availability remains separate from the
+qualification below.
 
 ## Public API
 

@@ -15,7 +15,7 @@ pub const MAGIC: &[u8] = b"CIXY\x01";
 pub const RAW_MAGIC: &[u8] = b"SGFB1";
 const WIDTHS: [usize; 4] = [8, 8, 4, 4];
 const MAX_RECORDS: usize = 8_000_000;
-type GridField = (Vec<i64>, Vec<i64>, Vec<u8>, usize);
+type GridField<'a> = (Vec<i64>, Vec<i64>, &'a [u8], usize);
 
 pub type EncodeBackend<'a> = dyn Fn(&[u8]) -> Result<Vec<u8>, String> + 'a;
 pub type DecodeBackend<'a> = dyn Fn(&[u8], usize) -> Result<Vec<u8>, String> + 'a;
@@ -101,7 +101,7 @@ fn read_field(
     n: usize,
     width: usize,
     mode: u8,
-) -> Result<GridField, String> {
+) -> Result<GridField<'_>, String> {
     let start = at;
     let scale_end = at.checked_add(8).ok_or("grid scale overflow")?;
     data.get(at..scale_end).ok_or("truncated grid scale")?;
@@ -117,8 +117,7 @@ fn read_field(
     )?;
     let prefix = data
         .get(start..q_end)
-        .ok_or("truncated grid field")?
-        .to_vec();
+        .ok_or("truncated grid field")?;
     let coding = *data.get(q_end).ok_or("missing correction coding")?;
     let mut pos = q_end.checked_add(1).ok_or("correction offset")?;
     let values = match coding {
@@ -446,6 +445,112 @@ mod tests {
                 &|value, _| Ok(value.to_vec())
             )
             .is_err());
+        }
+    }
+}
+
+#[cfg(test)]
+mod borrowed_prefix_equivalence {
+    use super::*;
+fn legacy_read_field(
+    data: &[u8],
+    at: usize,
+    n: usize,
+    width: usize,
+    mode: u8,
+) -> Result<(Vec<i64>, Vec<i64>, Vec<u8>, usize), String> {
+    let start = at;
+    let scale_end = at.checked_add(8).ok_or("grid scale overflow")?;
+    data.get(at..scale_end).ok_or("truncated grid scale")?;
+    let (size, q_start) = vdecode(data, scale_end)?;
+    let size = usize::try_from(size).map_err(|_| "coordinate size overflow")?;
+    let q_end = q_start
+        .checked_add(size)
+        .ok_or("coordinate size overflow")?;
+    let q = read_q(
+        data.get(q_start..q_end)
+            .ok_or("truncated coordinate stream")?,
+        n,
+    )?;
+    let prefix = data
+        .get(start..q_end)
+        .ok_or("truncated grid field")?
+        .to_vec();
+    let coding = *data.get(q_end).ok_or("missing correction coding")?;
+    let mut pos = q_end.checked_add(1).ok_or("correction offset")?;
+    let values = match coding {
+        0 => {
+            let (size, next) = vdecode(data, pos)?;
+            pos = next;
+            let size = usize::try_from(size).map_err(|_| "raw correction length")?;
+            let end = pos.checked_add(size).ok_or("raw correction length")?;
+            let raw = data.get(pos..end).ok_or("truncated raw corrections")?;
+            pos = end;
+            read_le_values(raw, width, n)?
+        }
+        1 => {
+            let (count, next) = vdecode(data, pos)?;
+            pos = next;
+            let count = usize::try_from(count).map_err(|_| "correction palette overflow")?;
+            if count > 256 || (count == 0 && n != 0) {
+                return Err("invalid correction palette".into());
+            }
+            let mut palette = Vec::new();
+            palette
+                .try_reserve(count)
+                .map_err(|_| "correction palette allocation")?;
+            for _ in 0..count {
+                let (value, next) = read_signed(data, pos)?;
+                pos = next;
+                let valid = match width {
+                    4 => i64::from(i32::MIN)..=i64::from(i32::MAX),
+                    8 => i64::MIN..=i64::MAX,
+                    _ => return Err("unsupported correction width".into()),
+                };
+                if !valid.contains(&value) {
+                    return Err("correction outside range".into());
+                }
+                palette.push(value);
+            }
+            let (size, next) = vdecode(data, pos)?;
+            pos = next;
+            let size = usize::try_from(size).map_err(|_| "correction payload length")?;
+            let end = pos.checked_add(size).ok_or("correction payload length")?;
+            let payload = data.get(pos..end).ok_or("truncated corrections")?;
+            pos = end;
+            let ids = read_ids(payload, n, mode)?;
+            ids.into_iter()
+                .map(|id| {
+                    palette
+                        .get(usize::from(id))
+                        .copied()
+                        .ok_or("invalid correction IDs".into())
+                })
+                .collect::<Result<Vec<_>, String>>()?
+        }
+        _ => return Err("invalid correction coding".into()),
+    };
+    Ok((q, values, prefix, pos))
+}
+
+    pub(super) fn raw_field(n: usize,width: usize)->(Vec<u8>,Vec<i64>) {
+        let coordinates: Vec<i64>=(0..n).map(|i|(i%2) as i64).collect();
+        let q=super::super::conditional_values::q_bytes(&coordinates).unwrap();
+        let mut data=0f64.to_le_bytes().to_vec();data.extend(vencode(q.len() as u64));data.extend(q);data.push(0);
+        data.extend(vencode((n*width) as u64));data.resize(data.len()+n*width,0);(data,coordinates)
+    }
+    #[test]
+    fn generated_fields_and_truncations_match_owned_prefix_oracle() {
+        for n in [0,1,17] {
+            for width in [4,8] {
+                let (data,_)=raw_field(n,width);
+                for mode in 1..=3 {
+                    for end in 0..=data.len() {
+                        let actual=read_field(&data[..end],0,n,width,mode).map(|(q,v,p,next)|(q,v,p.to_vec(),next));
+                        assert_eq!(actual,legacy_read_field(&data[..end],0,n,width,mode),"n={n} width={width} mode={mode} end={end}");
+                    }
+                }
+            }
         }
     }
 }

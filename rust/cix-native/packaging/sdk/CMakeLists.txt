@@ -123,3 +123,6 @@ install(FILES "${CMAKE_CURRENT_LIST_DIR}/README.md"
     DESTINATION "${CMAKE_INSTALL_DOCDIR}")
 install(FILES "${CIX_SOURCE_ROOT}/examples/dictionary.c"
     DESTINATION "${CMAKE_INSTALL_DOCDIR}/examples")
+
+install(FILES "${CMAKE_CURRENT_LIST_DIR}/sdk-error-messages.json"
+    DESTINATION "${CMAKE_INSTALL_DOCDIR}")

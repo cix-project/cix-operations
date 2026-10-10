@@ -79,13 +79,15 @@ public:
 private:
     static void check(cix_status status, const char *operation) {
         if (status != CIX_STATUS_OK) {
-            throw StatusError(status, std::string(operation) + " failed");
+            throw StatusError(status, std::string(operation) + " failed",
+                              ErrorMessage::operation_failed, operation);
         }
     }
 
     void require_handle() const {
         if (!encoder_) {
-            throw StatusError(CIX_STATUS_INVALID_ARGUMENT, "moved-from StreamEncoder");
+            throw StatusError(CIX_STATUS_INVALID_ARGUMENT, "moved-from StreamEncoder",
+                              ErrorMessage::moved_from, "StreamEncoder");
         }
     }
 
@@ -156,13 +158,15 @@ public:
 private:
     static void check(cix_status status, const char *operation) {
         if (status != CIX_STATUS_OK) {
-            throw StatusError(status, std::string(operation) + " failed");
+            throw StatusError(status, std::string(operation) + " failed",
+                              ErrorMessage::operation_failed, operation);
         }
     }
 
     void require_handle() const {
         if (!decoder_) {
-            throw StatusError(CIX_STATUS_INVALID_ARGUMENT, "moved-from StreamDecoder");
+            throw StatusError(CIX_STATUS_INVALID_ARGUMENT, "moved-from StreamDecoder",
+                              ErrorMessage::moved_from, "StreamDecoder");
         }
     }
 

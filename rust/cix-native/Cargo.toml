@@ -69,3 +69,7 @@ cc = "1"
 inherits = "release"
 lto = true
 codegen-units = 1
+
+[[example]]
+name = "incremental_stdio"
+path = "examples/incremental_stdio.rs"

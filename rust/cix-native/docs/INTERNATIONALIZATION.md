@@ -2,7 +2,7 @@
 
 English source catalogs define human-readable messages. Stable IDs and typed arguments are machine data; rendered patterns are presentation. Translating a wrapper does not translate its legacy detail or establish complete application coverage.
 
-**Source status:** the generator repair is authored and privately frozen with static checks. Canonical installation remains pending; baseline reproduction, generation and the seven authored generator tests remain UNRUN. This source freeze does not establish generator or test execution.
+**Verification status:** the corrected generator passed the selected private validation: seven tests, exact reproduction of the 43-definition/17450-byte baseline, and `--check` current/drift/invalid-schema exits 0/1/2 with no writes. Independent functional review and final resource/custody accounting accepted this result. Canonical installation and new-fragment composition remain pending; the three SDK Rust tests remain UNRUN.
 
 ## Editable sources
 

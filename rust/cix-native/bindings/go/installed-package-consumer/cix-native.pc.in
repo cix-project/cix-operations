@@ -1,0 +1,9 @@
+prefix=${pcfiledir}/../..
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: CIX Native Go Consumer
+Description: Selected installed shared CIX C API for the optional unchanged cgo module
+Version: @PROJECT_VERSION@
+Libs: -L${libdir} -Wl,-rpath,${libdir} -lcix_native
+Cflags: -I${includedir}

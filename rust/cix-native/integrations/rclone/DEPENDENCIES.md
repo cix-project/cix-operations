@@ -71,6 +71,27 @@ Original correction root /home/user/src/cix-iris-rclone-correction-source-202610
 
 These accepted corrected source digests are the fixture binding for the separately selected future pure-mock outcome. Bind the exact retained interpreter/relevant stdlib/provider manifest, isolated private TMPDIR/fixture root, resource/custody lease and actual START separately. No production Rclone/CIX/provider transfer or full filesystem qualification is required for that pure-mock outcome.
 
+## Human-help and isolated-entry successor (11 October 2026)
+
+The earlier source/import/UNRUN statements are dated records for the tuples identified above. The current successor is [PR71](https://github.com/cix-project/cix-operations/pull/71), head `2625901706e14003fc8c32da28014b3866ed013b`, merged at `e336f371f104c5f427b1db95d71dd75e6fc4291c`. Its runtime source package requires **both files below**, read back at that merged revision:
+
+| File in integrations/rclone | UTF-8 bytes | SHA256 | Git blob |
+|---|---:|---|---|
+| `transfer.py` | 35168 | `fd1a9878d743c70b37f2900408e9140597a247e8e156e0553555a74136847794` | `d9db6a70705173866ac8c9141ee52a5d95b70549` |
+| `help_catalog.py` | 1632 | `fcdbc61199f74f556dfd3fe1b0f85f49612bc28e19205c7714b1cee267e54886` | `6c1d340d93c295b0b9087734769368bcf0dbe845` |
+
+The readable helper must retain the filename help_catalog.py beside the resolved transfer.py path. The fixed loader uses `Path(__file__).resolve().with_name("help_catalog.py")` and importlib.util, registers the defining module before execution, and restores its previous entry on failure. Copying only the older transfer source does not supply this package. The loader does not widen sys.path or change the isolated launch flags.
+
+Current direct import closure:
+- transfer.py: __future__, argparse, dataclasses, hashlib, **importlib.util**, json, os, pathlib, re, resource, signal, stat, subprocess, sys, time, uuid. resource remains imported inside its existing platform-specific function.
+- help_catalog.py: __future__, **collections.abc**, dataclasses, **types**.
+
+The predecessor's statement that transfer imports were unchanged applies to its 2f0cd2fd tuple. The current helper and importlib.util are additional package/stdlib inputs. Import names do not enumerate every transitive file, cache or initialized provider; selected execution still requires its own interpreter and before-use input binding.
+
+Verification sources test_help_catalog.py and test_isolated_entry.py are also present at the exact PR71 head; the existing test_transfer.py and README.md remain byte-for-byte equal to the corrected tuple above. They are verification sources rather than requirements for ordinary companion startup.
+
+Current evidence covers [four help methods](https://linear.app/maldous/issue/CIX-72#comment-4ce81844-a3e5-4a50-8086-08ad983a251d), [three methods/five isolated direct calls](https://linear.app/maldous/issue/CIX-72#comment-b0c7ab0c-1ee6-4b39-ad94-b07d36f40d6a), and [four fixture-prerequisite guard conditions](https://linear.app/maldous/issue/CIX-72#comment-922575d9-8d38-4fdf-b8b0-e924a25fcba3). The last used captured source/loadTestsFromTestCase with zero transfer attempts, not the originally forecast literal unittest-discover CLI. Direct-child module/cache/process/peak and functional-harness coverage limits remain; no universal input closure or hard pipe backpressure is established. Earlier synthetic POST-binding history is preserved. Production CIX/Rclone transfer, admission and filesystem qualification remain unqualified. No payload was replayed to author this entry.
+
 ## Gross coexistence and ownership
 A later forecast counts every coexisting source/helper/executable copy/alias, input snapshot, packed archive+manifest+marker temporary, remote copies, downloaded copies, restoration temporary/published hard-link, failure state, diagnostics, pins and **ONE complete custody**. Three archive locations may coexist. Record both alias paths and physical accounting; do not assume deduplication, refunds or deleted transient peaks. Actual provider sizes/helper imports and retained logs are needed before a defensible runtime budget.
 

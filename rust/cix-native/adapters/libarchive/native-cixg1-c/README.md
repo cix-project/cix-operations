@@ -43,3 +43,27 @@ and all accepted CIX296 engine contracts remain required. The optional module
 builds a separate shared library/header and consumer; CMake/install/platform
 packaging is UNRUN in this source delivery. The authored C TU consumer is also
 UNRUN until separately admitted native qualification.
+
+
+## Installed CMake package
+
+The optional module now installs CIXLibArchiveConfig.cmake/version and exports
+CIXLibArchive::bridge with an installed include directory, shared ABI SONAME1,
+and explicit CIX/LibArchive dependencies. A downstream C-only project can use
+find_package(CIXLibArchive 1 CONFIG REQUIRED) and target_link_libraries(app
+PRIVATE CIXLibArchive::bridge). Use separate qualified dependency prefixes in
+CMAKE_PREFIX_PATH; private libarchive headers/library can be selected explicitly.
+The exported package paths are relative to its own installation prefix.
+Runtime dependencies remain native CIX, libarchive and the C++ implementation
+runtime: configure/deploy their library search paths explicitly. Linux bridge
+RUNPATH is $ORIGIN, Apple uses @loader_path; neither bundles dependencies or
+claims automatic discovery from unrelated prefixes.
+
+The clean tests/installed-consumer project declares LANGUAGES C and links only
+the exported target. It checks installed prefix target identities and exercises
+real binary/empty tar readback plus exact callback error42. This authored fixture
+and optional shared build/install/export are UNRUN at source freeze. Separate
+private-prefix qualification will record actual shared symbols/SONAME/dependency
+loader identities. Package relocation is source-designed, not runtime-qualified
+unless explicitly tested; Windows/macOS import/export/package execution remains
+unqualified. No current runtime activation or default SDK install changes follow.

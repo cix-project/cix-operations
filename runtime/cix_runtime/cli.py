@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import resource
+import stat
 import subprocess
 import sys
 import tempfile
@@ -94,8 +95,10 @@ def _argument_parser(program: str) -> argparse.ArgumentParser:
     profile = parser.add_mutually_exclusive_group()
     profile.add_argument("--best", action="store_true", help="complete generic and specialist archive search")
     profile.add_argument("--fast", action="store_true", help="native low-latency profile")
-    parser.add_argument("-l", "--list", action="store_true", help="list identifier metadata; integrity is not checked")
-    parser.add_argument("--json", action="store_true", help="JSON identifier metadata; requires --list")
+    inspection = parser.add_mutually_exclusive_group()
+    inspection.add_argument("-l", "--list", action="store_true", help="list identifier metadata; integrity is not checked")
+    inspection.add_argument("-t", "--test", action="store_true", help="run bounded decoder validation without publishing restored bytes")
+    parser.add_argument("--json", action="store_true", help="JSON identifier metadata or decoder completion; requires --list or --test")
     parser.add_argument("-d", "--decompress", action="store_true")
     parser.add_argument("-c", "--stdout", action="store_true")
     parser.add_argument("-o", "--output", type=Path)
@@ -145,6 +148,30 @@ def _read_input(parser: argparse.ArgumentParser, source: Path | None) -> bytes:
     return source.read_bytes()
 
 
+TEST_INPUT_LIMIT = engine.MAX_INPUT + (16 << 20)
+
+
+def _read_test_input(parser: argparse.ArgumentParser, source: Path | None) -> bytes:
+    """Admit regular named files and cap actual bytes, including file growth."""
+    if source is None:
+        frame = sys.stdin.buffer.read(TEST_INPUT_LIMIT + 1)
+    else:
+        fd = os.open(source, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+        try:
+            info = os.fstat(fd)
+            if not stat.S_ISREG(info.st_mode):
+                parser.error("archive testing requires a regular file or standard input")
+            if info.st_size > TEST_INPUT_LIMIT:
+                parser.error("archive test input exceeds bounded reader")
+            with os.fdopen(fd, "rb", closefd=False) as stream:
+                frame = stream.read(TEST_INPUT_LIMIT + 1)
+        finally:
+            os.close(fd)
+    if len(frame) > TEST_INPUT_LIMIT:
+        parser.error("archive test input exceeds bounded reader")
+    return frame
+
+
 def _destination(parser: argparse.ArgumentParser, args: argparse.Namespace, source: Path | None) -> Path | None:
     destination = args.output
     if not args.stdout and destination is None:
@@ -170,8 +197,8 @@ def main(argv: list[str] | None = None) -> int:
     _validate_arguments(parser, args)
     selected_profile = _profile(args)
     source = Path(args.input) if args.input != "-" else None
-    if args.json and not args.list:
-        parser.error("--json requires --list")
+    if args.json and not (args.list or args.test):
+        parser.error("--json requires --list or --test")
     if args.list:
         if args.output or args.report or args.explain or args.best or args.fast or args.force:
             parser.error("metadata listing cannot create archive outputs or select encoding profiles")
@@ -181,6 +208,17 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(report, sort_keys=True, separators=(",", ":")))
         else:
             print(f"{report['format']} {report['archive_bytes']} bytes; integrity not checked")
+        return 0
+    if args.test:
+        if args.output or args.report or args.explain or args.best or args.fast or args.force:
+            parser.error("archive testing cannot publish outputs or select encoding profiles")
+        data = _read_test_input(parser, source)
+        restored = _bounded_decode(data, max_output_bytes=args.max_output, memory_bytes=args.memory)
+        report = {"schema": "cix-decoder-test-v1", "status": "decoder_validation_completed",
+                  "archive_bytes": len(data), "output_bytes": len(restored)}
+        del restored
+        if args.json:
+            print(json.dumps(report, sort_keys=True, separators=(",", ":")))
         return 0
     if _requires_native(args, source):
         return _native_stream(args, selected_profile)

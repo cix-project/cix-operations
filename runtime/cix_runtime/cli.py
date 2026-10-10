@@ -94,6 +94,8 @@ def _argument_parser(program: str) -> argparse.ArgumentParser:
     profile = parser.add_mutually_exclusive_group()
     profile.add_argument("--best", action="store_true", help="complete generic and specialist archive search")
     profile.add_argument("--fast", action="store_true", help="native low-latency profile")
+    parser.add_argument("-l", "--list", action="store_true", help="list identifier metadata; integrity is not checked")
+    parser.add_argument("--json", action="store_true", help="JSON identifier metadata; requires --list")
     parser.add_argument("-d", "--decompress", action="store_true")
     parser.add_argument("-c", "--stdout", action="store_true")
     parser.add_argument("-o", "--output", type=Path)
@@ -168,6 +170,18 @@ def main(argv: list[str] | None = None) -> int:
     _validate_arguments(parser, args)
     selected_profile = _profile(args)
     source = Path(args.input) if args.input != "-" else None
+    if args.json and not args.list:
+        parser.error("--json requires --list")
+    if args.list:
+        if args.output or args.report or args.explain or args.best or args.fast or args.force:
+            parser.error("metadata listing cannot create archive outputs or select encoding profiles")
+        from .metadata import read_metadata
+        report = read_metadata(source, sys.stdin.buffer)
+        if args.json:
+            print(json.dumps(report, sort_keys=True, separators=(",", ":")))
+        else:
+            print(f"{report['format']} {report['archive_bytes']} bytes; integrity not checked")
+        return 0
     if _requires_native(args, source):
         return _native_stream(args, selected_profile)
     data = _read_input(parser, source)

@@ -113,7 +113,7 @@
         "option": "code"
       },
       "forms": {
-        "other": "  {option}\n      Request retained history"
+        "other": "  {option}\n      Nonzero retained history is unsupported; use 0 or omit this option."
       }
     },
     "cli.help.option.independent_blocks": {

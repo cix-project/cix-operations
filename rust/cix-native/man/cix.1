@@ -9,18 +9,29 @@ cix \- create a lossless CIX archive
 .RB [ \-k ]
 .RB [ \-o
 .IR file ]
-.RI [ file ]
+.RI [ file " ...]"
 .SH DESCRIPTION
 .B cix
-compresses one file or standard input into a self-describing CIX archive. With
-a named input, the default output name appends
-.BR .cix .
-Inputs are retained by default. Use
+compresses each named input file, or standard input when no file is given,
+into a self-describing CIX archive. For ordinary CIX compression, a named
+input's default output name appends
+.BR .cix ;
+each named input receives its own derived output archive. Inputs are retained
+by default. Use
 .B \-
-as FILE for standard input; use
+as FILE for standard input; it cannot be combined with named input files. Use
 .B \-c
-for standard output. CIX stores one byte stream per invocation; use an
-archiver such as tar when preserving a directory tree.
+for standard output. Standard-output mode and an explicit
+.BR \-o " " \fIFILE\fR
+accept one input only. Use
+.B \-\-
+before a dash-prefixed input path. CIX stores one byte stream per archive;
+use an archiver such as tar when preserving a directory tree.
+.PP
+The multi-input plan is checked before processing starts. Duplicate input
+arguments and conflicting derived output paths are rejected. Once the plan
+is accepted, CIX continues with later inputs after a per-file failure. After
+all inputs have been attempted, it exits with status 2 if any input failed.
 .SH EFFORT AND RESOURCES
 .TP
 .B \-1 " ... " \-9
@@ -169,8 +180,10 @@ Report candidate costs and decisions.
 .B \-\-verbose
 Report aggregate search statistics and resource exclusions.
 .SH EXIT STATUS
-0 indicates success. A nonzero status indicates invalid arguments, I/O failure,
-resource admission failure, interruption, or compression failure.
+0 indicates success. Status 2 indicates invalid arguments, I/O failure,
+resource admission failure, interruption, or compression failure. For an
+accepted multi-input plan, CIX continues after per-file failures and exits 2
+after processing the inputs if any input failed.
 .SH SEE ALSO
 .BR uncix (1),
 .BR cixcat (1)

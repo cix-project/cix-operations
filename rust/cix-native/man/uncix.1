@@ -11,17 +11,38 @@ uncix \- restore, test, or inspect a CIX archive
 .IR SIZE ]
 .RB [ \-o
 .IR file ]
-.RI [ archive ]
+.RI [ archive " ...]"
 .SH DESCRIPTION
 .B uncix
-restores a CIX archive to its original byte stream. With a named archive, the
-default output name removes a final
-.B .cix
-suffix when present. Existing outputs are not replaced unless
-.B \-f
-is supplied. Omit ARCHIVE or use
+restores CIX archives to their original byte streams. It accepts zero or more
+ARCHIVE arguments. Omit ARCHIVE or use
 .B \-
-to read an archive from standard input.
+to read one archive from standard input; standard input cannot be combined
+with named archives. Use
+.B \-\-
+before a dash-prefixed archive name.
+.PP
+Multiple named archives are processed independently. Restoration derives an
+output name for each archive; testing and listing do not write restored bytes.
+Standard-output mode
+.RB ( \-c )
+and an explicit
+.BR \-o " " \fIFILE\fR
+accept one input only. The multi-input plan is checked before processing
+starts. Duplicate input arguments and conflicting derived restoration paths
+are rejected. Once the plan is accepted, processing continues after an
+individual archive fails;
+.B uncix
+exits with status 2 if any input fails.
+.PP
+With a named archive, the default restoration output uses a stored CIXF1
+basename when available. Otherwise, it removes a final
+.B .cix
+suffix when present, or appends
+.B .out
+when it is not. Existing outputs are not replaced unless
+.B \-f
+is supplied. Input archives are retained by default.
 .SH OPTIONS
 .TP
 .B \-c

@@ -41,9 +41,9 @@ if [ ! -x "$cix_bin" ]; then
   exit 66
 fi
 case "${1-}" in
-  '') exec "$cix_bin" --stream --memory "$memory" -c ;;
-  -d|--decode) exec "$cix_bin" -d --stream --memory "$memory" -c ;;
-  --encode) exec "$cix_bin" --stream --memory "$memory" -c ;;
+  '') exec "$cix_bin" --threads 1 --memory "$memory" -c - ;;
+  -d|--decode) exec "$cix_bin" -d --threads 1 --memory "$memory" -c - ;;
+  --encode) exec "$cix_bin" --threads 1 --memory "$memory" -c - ;;
   *)
     printf '%s\n' 'cix-tar-filter: expected no argument, -d, --encode, or --decode' >&2
     exit 64

@@ -277,6 +277,28 @@ def main(argv: list[str] | None = None) -> int:
     return 1 if failures else 0
 
 
+def _validate_report_paths(parser: argparse.ArgumentParser, args: argparse.Namespace,
+                           source: Path | None) -> None:
+    """Reject known report/scratch aliases before any report or codec effect."""
+    if args.report is None:
+        return
+    destination = args.output
+    if destination is None and not args.stdout and source is not None:
+        if args.decompress:
+            destination = source.with_suffix("") if source.suffix == ".cix" else Path(str(source) + ".out")
+        else:
+            destination = Path(str(source) + ".cix")
+    protected = [path for path in (source, destination) if path is not None]
+    report_paths = (args.report, args.report.with_suffix(args.report.suffix + ".tmp"))
+    for report_path in report_paths:
+        for protected_path in protected:
+            if report_path.resolve() == protected_path.resolve() or (
+                report_path.exists() and protected_path.exists()
+                and report_path.samefile(protected_path)
+            ):
+                parser.error("report and report temporary file must be distinct from input and output")
+
+
 def _run_one(parser: argparse.ArgumentParser, args: argparse.Namespace, selected_profile: str, *, batch: bool = False) -> int:
     source = Path(args.input) if args.input != "-" else None
     if args.json and not (args.list or args.test):
@@ -306,6 +328,7 @@ def _run_one(parser: argparse.ArgumentParser, args: argparse.Namespace, selected
                 report = {"input": args.input, **report}
             print(json.dumps(report, sort_keys=True, separators=(",", ":")))
         return 0
+    _validate_report_paths(parser, args, source)
     if not batch and _requires_native(args, source):
         return _native_stream(args, selected_profile)
     data = _read_batch_input(parser, source, args.decompress) if batch else _read_input(parser, source, decompress=args.decompress)

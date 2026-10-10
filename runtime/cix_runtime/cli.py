@@ -137,15 +137,14 @@ def _requires_native(args: argparse.Namespace, source: Path | None) -> bool:
     return False
 
 
-def _read_input(parser: argparse.ArgumentParser, source: Path | None) -> bytes:
+def _read_input(parser: argparse.ArgumentParser, source: Path | None, *, decompress: bool = True) -> bytes:
     if source is None:
         frame = sys.stdin.buffer.read(engine.MAX_INPUT + (16 << 20) + 1)
         if len(frame) > engine.MAX_INPUT + (16 << 20):
             parser.error("specialist archive input exceeds bounded reader; use a named file for native streaming archives")
         return frame
-    if source.stat().st_size > engine.MAX_INPUT + (16 << 20):
-        parser.error("archive exceeds bounded runtime reader")
-    return source.read_bytes()
+    return _read_named_input(parser, source, TEST_INPUT_LIMIT if decompress else engine.MAX_INPUT,
+                             nofollow=False, context="single")
 
 
 TEST_INPUT_LIMIT = engine.MAX_INPUT + (16 << 20)
@@ -188,25 +187,34 @@ def _destination(parser: argparse.ArgumentParser, args: argparse.Namespace, sour
     return destination
 
 
-def _read_batch_input(parser: argparse.ArgumentParser, source: Path | None, decompress: bool) -> bytes:
-    """Batch files are regular and bounded; never delegate before admission."""
-    if source is None:
-        parser.error("multiple inputs cannot contain standard input")
-    limit = TEST_INPUT_LIMIT if decompress else engine.MAX_INPUT
-    fd = os.open(source, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+def _read_named_input(parser: argparse.ArgumentParser, source: Path, limit: int,
+                      *, nofollow: bool, context: str) -> bytes:
+    """Bound actual bytes from an opened regular file, including file growth."""
+    flags = os.O_RDONLY | os.O_NONBLOCK
+    if nofollow:
+        flags |= os.O_NOFOLLOW
+    fd = os.open(source, flags)
     try:
         info = os.fstat(fd)
         if not stat.S_ISREG(info.st_mode):
-            parser.error("batch input must be a regular file")
+            parser.error(f"{context} input must be a regular file")
         if info.st_size > limit:
-            parser.error("batch input exceeds bounded reader")
+            parser.error(f"{context} input exceeds bounded reader")
         with os.fdopen(fd, "rb", closefd=False) as stream:
             data = stream.read(limit + 1)
     finally:
         os.close(fd)
     if len(data) > limit:
-        parser.error("batch input exceeds bounded reader")
+        parser.error(f"{context} input exceeds bounded reader")
     return data
+
+
+def _read_batch_input(parser: argparse.ArgumentParser, source: Path | None, decompress: bool) -> bytes:
+    """Batch files are regular and bounded; never delegate before admission."""
+    if source is None:
+        parser.error("multiple inputs cannot contain standard input")
+    limit = TEST_INPUT_LIMIT if decompress else engine.MAX_INPUT
+    return _read_named_input(parser, source, limit, nofollow=True, context="batch")
 
 
 def _validate_batch_plan(parser: argparse.ArgumentParser, args: argparse.Namespace, inputs: list[str]) -> None:
@@ -300,7 +308,7 @@ def _run_one(parser: argparse.ArgumentParser, args: argparse.Namespace, selected
         return 0
     if not batch and _requires_native(args, source):
         return _native_stream(args, selected_profile)
-    data = _read_batch_input(parser, source, args.decompress) if batch else _read_input(parser, source)
+    data = _read_batch_input(parser, source, args.decompress) if batch else _read_input(parser, source, decompress=args.decompress)
     destination = _destination(parser, args, source)
     started = time.perf_counter()
     if args.decompress:

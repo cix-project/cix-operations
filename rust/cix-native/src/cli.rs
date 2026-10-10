@@ -94,6 +94,7 @@ pub(crate) struct Opt {
     pub(crate) parallelism_set: bool,
     pub(crate) memory: usize,
     pub(crate) memory_set: bool,
+    pub(crate) max_output: Option<usize>,
     pub(crate) input: String,
     pub(crate) inputs: Vec<String>,
     pub(crate) output: Option<String>,
@@ -126,7 +127,7 @@ pub(crate) fn cancellation_token() -> Arc<std::sync::atomic::AtomicBool> {
         .clone()
 }
 fn usage() {
-    println!("CIX (pronounced six) — automatic lossless stream compression\n\nUsage: cix [--fast|--best] [-c] [-k] [-f] [-o FILE] [FILE ...]\n       uncix [-c] [-k] [-f] [-t|-l] [-o FILE] [FILE ...]\n       cixcat [FILE]\n\nFILE defaults to '-' (standard input); use '--' before a dash-prefixed filename. Input files are kept by default. Use '-' for standard input or output. Multiple named files receive their own derived output names; -o FILE and standard-output modes accept one input only. CIX archives are CIX streams, not ZIP or gzip. Tar pipelines support directories.\n\nEffort: --fast minimises compression latency; no option is balanced automatic selection; --best searches aggressively for smaller output. Numeric aliases: -1 fast, -6 default, -9 best.\n\nObservability: --explain reports per-block candidate costs and decisions; --verbose reports aggregate search statistics.\n\nAdvanced / expert controls (usually unnecessary):\n  --format auto|cixg1|cixg2|cixm6|cixf1  Select or constrain the container version\n  --route auto|ROUTE          Override route selection\n  --backend NAME              Override nested substream backend\n  --block-size SIZE           Constrain maximum uncompressed block size\n  --memory SIZE               Bound accounted working memory (FAST/default 512 MiB; BEST/decode 6 GiB)\n  --threads N                 Bound CPU workers (1..20; default up to 4)\n  --parallelism blocks|candidates  Choose ordered blocks or within-block trials\n  --history SIZE              Request retained history\n  --independent-blocks        Request model reset boundaries\n  --stream                    Require streaming operation\n  --flush-interval DURATION   Flush framed partial blocks after idle time\n  --profile fast|default|size Select external profile or native effort\n  --portfolio PROFILE         Compare CIX and direct external candidates (CIXB1)\n  --external CODEC            Explicitly wrap a direct external codec (CIXB1)");
+    println!("CIX (pronounced six) — automatic lossless stream compression\n\nUsage: cix [--fast|--best] [-c] [-k] [-f] [-o FILE] [FILE ...]\n       uncix [-c] [-k] [-f] [-t|-l] [-o FILE] [FILE ...]\n       cixcat [FILE]\n\nFILE defaults to '-' (standard input); use '--' before a dash-prefixed filename. Input files are kept by default. Use '-' for standard input or output. Multiple named files receive their own derived output names; -o FILE and standard-output modes accept one input only. CIX archives are CIX streams, not ZIP or gzip. Tar pipelines support directories.\n\nEffort: --fast minimises compression latency; no option is balanced automatic selection; --best searches aggressively for smaller output. Numeric aliases: -1 fast, -6 default, -9 best.\n\nObservability: --explain reports per-block candidate costs and decisions; --verbose reports aggregate search statistics.\n\nAdvanced / expert controls (usually unnecessary):\n  --format auto|cixg1|cixg2|cixm6|cixf1  Select or constrain the container version\n  --route auto|ROUTE          Override route selection\n  --backend NAME              Override nested substream backend\n  --block-size SIZE           Constrain maximum uncompressed block size\n  --memory SIZE               Bound accounted working memory (FAST/default 512 MiB; BEST/decode 6 GiB)\n  --max-output SIZE           Bound decoded bytes for CIX decode/test/list (optional)\n  --threads N                 Bound CPU workers (1..20; default up to 4)\n  --parallelism blocks|candidates  Choose ordered blocks or within-block trials\n  --history SIZE              Request retained history\n  --independent-blocks        Request model reset boundaries\n  --stream                    Require streaming operation\n  --flush-interval DURATION   Flush framed partial blocks after idle time\n  --profile fast|default|size Select external profile or native effort\n  --portfolio PROFILE         Compare CIX and direct external candidates (CIXB1)\n  --external CODEC            Explicitly wrap a direct external codec (CIXB1)");
     println!("\nStandard streams: --output-format gzip|zlib|deflate|bzip2|xz|zstd|brotli|lz4|snappy writes a genuine one-shot standard stream. Use --input-format FORMAT with -d, -t or uncix to decode/test it; raw Deflate is never guessed. Standard streams are bounded to 128 MiB input/output and do not accept CIX route, container, portfolio, stream, history or block controls.");
     println!("\nInstalled full-engine providers: --private-library-dir names an absolute private CIX provider directory; --temporary-root names an absolute private PAQ worker root. Provider files are never searched through PATH.");
 }
@@ -172,6 +173,7 @@ fn takes_option_value(argument: &str) -> bool {
         "--threads"
             | "--parallelism"
             | "--memory"
+            | "--max-output"
             | "-o"
             | "--output"
             | "--route"
@@ -245,6 +247,10 @@ fn set_option_value(o: &mut Opt, argument: &str, value: String) -> Result<(), St
         "--memory" => {
             o.memory = parse_size(&value)?;
             o.memory_set = true;
+        }
+        "--max-output" => {
+            o.max_output =
+                Some(parse_size(&value).map_err(|error| format!("invalid --max-output: {error}"))?);
         }
         "--route" => o.route = Some(value),
         "--backend" => set_backend(o, value)?,
@@ -1449,6 +1455,14 @@ fn validate_route_name(o: &Opt) -> Result<(), String> {
 }
 
 pub(crate) fn validate_options(o: &mut Opt) -> Result<(), String> {
+    if o.max_output.is_some() {
+        if !o.decode {
+            return Err("--max-output requires decode, test or list mode".into());
+        }
+        if standard_mode(o).is_some() {
+            return Err("--max-output is currently supported only for CIX archives".into());
+        }
+    }
     validate_standard_options(o)?;
     if standard_mode(o).is_some() {
         return Ok(());

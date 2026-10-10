@@ -65,7 +65,7 @@ def _native_stream(args: argparse.Namespace, profile: str) -> int:
     command = [str(_native_binary("uncix-native" if args.decompress else "cix-native")),
                "--memory", str(args.memory) + "B"]
     if args.decompress:
-        command.append("-d")
+        command += ["-d", "--max-output", str(args.max_output) + "B"]
     else:
         command += {"best": ["--best"], "fast": ["--fast"], "default": []}[profile]
         command += ["--threads", str(args.threads)]

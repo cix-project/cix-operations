@@ -883,6 +883,20 @@ fn render_file_error(
         .unwrap_or_else(|_| format!("cix: {input}: {detail}"))
 }
 
+fn block_limit_message() -> crate::i18n::Message {
+    crate::i18n::Message::new("cli.block.limit")
+}
+
+fn render_block_limit(localizer: &crate::i18n::Localizer<'_>) -> String {
+    localizer
+        .render(&block_limit_message())
+        // A catalog contract defect must not replace the original warning
+        // with a panic. Keep the prior complete English display as a last resort.
+        .unwrap_or_else(|_| {
+            "cix: CIXG1 limits frames to 65536 bytes; effective block size is 65536 bytes".into()
+        })
+}
+
 fn run() -> Result<(), String> {
     let mut o = parse()?;
     validate_options(&mut o)?;
@@ -1529,7 +1543,8 @@ pub(crate) fn prepare_block(o: &mut Opt) -> Result<u32, String> {
         }
     }
     if requested_block > MAX_BLOCK {
-        eprintln!("cix: CIXG1 limits frames to 65536 bytes; effective block size is 65536 bytes");
+        let localizer = file_error_localizer(|name| env::var(name).ok());
+        eprintln!("{}", render_block_limit(&localizer));
     }
     o.threads = automatic_workers(o.threads, o.threads_set, block, o.memory);
     let estimated_working = (block as usize)
@@ -1684,6 +1699,48 @@ mod file_error_i18n_tests {
                     "bad {path}"
                 ),
                 "cix: résumé-{detail}.cix: bad {path}"
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod block_limit_i18n_tests {
+    use super::{block_limit_message, render_block_limit};
+    use crate::i18n::{Catalog, Direction, Localizer, Number, PluralCategory};
+
+    struct SyntheticCatalog(Option<&'static str>);
+
+    impl Catalog for SyntheticCatalog {
+        fn locale(&self) -> &str { "fr" }
+        fn direction(&self) -> Direction { Direction::Ltr }
+        fn pattern(&self, id: &str, _: PluralCategory) -> Option<&str> {
+            if id == "cli.block.limit" { self.0 } else { None }
+        }
+        fn plural_category(&self, _: &Number) -> PluralCategory {
+            PluralCategory::Other
+        }
+        fn format_number(&self, number: &Number) -> String { number.to_string() }
+    }
+
+    #[test]
+    fn message_keeps_stable_id_empty_arguments_and_english_text() {
+        let message = block_limit_message();
+        assert_eq!(message.id, "cli.block.limit");
+        assert!(message.args.is_empty());
+        assert_eq!(
+            render_block_limit(&Localizer::english()),
+            "cix: CIXG1 limits frames to 65536 bytes; effective block size is 65536 bytes"
+        );
+    }
+
+    #[test]
+    fn missing_or_invalid_translation_falls_back_as_one_message() {
+        for pattern in [None, Some("limite: {")] {
+            let catalog = SyntheticCatalog(pattern);
+            assert_eq!(
+                render_block_limit(&Localizer::new(&catalog)),
+                "cix: CIXG1 limits frames to 65536 bytes; effective block size is 65536 bytes"
             );
         }
     }

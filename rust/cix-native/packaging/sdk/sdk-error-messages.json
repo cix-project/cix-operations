@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "scope": "native C++ StatusError only; new proposed SDK fragment, not complete CIX72 coverage",
+  "reference": "i18n Message/Definition Code/Number/Text schema",
+  "runtime": "No built-in renderer/catalog loading. Host validates ID and exact required parameter names/types and uses immutable per-context catalog; missing/invalid catalog falls back to existing what() unchanged. No locale/environment access.",
+  "detail": "Raw legacy English diagnostic inserted literally once as Text, never interpreted as markup/template or translated independently. Contains existing diagnostic only, not additional secrets.",
+  "parameters": {
+    "operation": "Code",
+    "status": "Number",
+    "detail": "Text"
+  },
+  "messages": [
+    {
+      "id": "sdk.native.operation_failed",
+      "context": "Native SDK call failed; operation is exact ASCII ABI function name and status is unmodified cix_status.",
+      "other": "{operation} failed (status {status}): {detail}"
+    },
+    {
+      "id": "sdk.native.moved_from",
+      "context": "Moved-from C++ owner; operation is StreamEncoder, StreamDecoder or ZstdDictionary; status remains INVALID_ARGUMENT.",
+      "other": "Moved-from {operation} (status {status}): {detail}"
+    },
+    {
+      "id": "sdk.native.legacy_error",
+      "context": "Existing two-argument StatusError; empty operation key and exact original status/diagnostic.",
+      "other": "SDK error {operation} (status {status}): {detail}"
+    }
+  ]
+}

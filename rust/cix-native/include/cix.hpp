@@ -11,16 +11,45 @@
 
 namespace cix {
 
-/** Exception that retains the #cix_status reported by the native ABI. */
+/** Locale-independent classification for native SDK error presentation. */
+enum class ErrorMessage { legacy_error, operation_failed, moved_from };
+/** Typed named parameters: operation is invariant Code, status is Number, and
+ * detail is untranslated Text. Pointers remain valid only while the error lives. */
+struct ErrorParameters {
+    const char *operation;
+    cix_status status;
+    const char *detail;
+};
+
+/** Retains native status and the exact legacy English diagnostic. No catalog
+ * lookup, locale/environment access or automatic translation occurs here.
+ * Hosts may render a complete validated immutable catalog message; on missing
+ * IDs/keys/types they retain what() as the complete English fallback. */
 class StatusError : public std::runtime_error {
 public:
     StatusError(cix_status status, std::string message)
-        : std::runtime_error(std::move(message)), status_(status) {}
-
+        : StatusError(status, std::move(message), ErrorMessage::legacy_error, {}) {}
+    StatusError(cix_status status, std::string message, ErrorMessage kind,
+                std::string operation)
+        : std::runtime_error(std::move(message)), status_(status), kind_(kind),
+          operation_(std::move(operation)) {}
     cix_status status() const noexcept { return status_; }
-
+    const char *message_id() const noexcept {
+        switch (kind_) {
+        case ErrorMessage::operation_failed: return "sdk.native.operation_failed";
+        case ErrorMessage::moved_from: return "sdk.native.moved_from";
+        default: return "sdk.native.legacy_error";
+        }
+    }
+    const std::string &operation() const noexcept { return operation_; }
+    const char *detail() const noexcept { return what(); }
+    ErrorParameters parameters() const noexcept {
+        return {operation_.c_str(), status_, what()};
+    }
 private:
     cix_status status_;
+    ErrorMessage kind_;
+    std::string operation_;
 };
 
 /** Move-only RAII owner for one native complete-buffer CIX context. */
@@ -34,7 +63,7 @@ public:
         cix_context *created = nullptr;
         const cix_status status = cix_context_create(&options, &created);
         if (status != CIX_STATUS_OK) {
-            throw StatusError(status, "cix_context_create failed");
+            throw StatusError(status, "cix_context_create failed", ErrorMessage::operation_failed, "cix_context_create");
         }
         context_ = created;
     }
@@ -59,7 +88,7 @@ public:
         cix_options_v1 options{};
         const cix_status status = cix_options_v1_default(&options);
         if (status != CIX_STATUS_OK) {
-            throw StatusError(status, "cix_options_v1_default failed");
+            throw StatusError(status, "cix_options_v1_default failed", ErrorMessage::operation_failed, "cix_options_v1_default");
         }
         return options;
     }
@@ -135,7 +164,8 @@ private:
     }
 
     [[noreturn]] void throw_status(cix_status status, const char *operation_name) const {
-        throw StatusError(status, std::string(operation_name) + ": " + last_error());
+        throw StatusError(status, std::string(operation_name) + ": " + last_error(),
+                          ErrorMessage::operation_failed, operation_name);
     }
 
     std::string last_error() const {

@@ -20,14 +20,14 @@ class ZstdDictionary {
 public:
     ZstdDictionary(const std::uint8_t *bytes, std::size_t length, std::uint64_t memory_limit) {
         cix_zstd_dictionary *created=nullptr;
-        check(cix_zstd_dictionary_create_v1(bytes,length,memory_limit,&created),"dictionary import");
+        check(cix_zstd_dictionary_create_v1(bytes,length,memory_limit,&created),"dictionary import","cix_zstd_dictionary_create_v1");
         handle_=created;
     }
     static ZstdDictionary train(const std::uint8_t *samples, std::size_t length,
                                 const std::size_t *sizes, std::size_t count,
                                 std::size_t capacity, std::uint64_t memory_limit) {
         cix_zstd_dictionary *created=nullptr;
-        check(cix_zstd_dictionary_train_v1(samples,length,sizes,count,capacity,memory_limit,&created),"dictionary train");
+        check(cix_zstd_dictionary_train_v1(samples,length,sizes,count,capacity,memory_limit,&created),"dictionary train","cix_zstd_dictionary_train_v1");
         return ZstdDictionary(created);
     }
     ~ZstdDictionary() { destroy(); }
@@ -43,19 +43,19 @@ public:
     }
     cix_dictionary_identity_v1 identity() const {
         require_handle();cix_dictionary_identity_v1 id{};
-        check(cix_zstd_dictionary_identity_v1(handle_,&id),"dictionary identity");return id;
+        check(cix_zstd_dictionary_identity_v1(handle_,&id),"dictionary identity","cix_zstd_dictionary_identity_v1");return id;
     }
     DictionaryBufferResult bytes(std::uint8_t *output,std::size_t capacity) const {
         require_handle();std::size_t written=0;
         auto status=cix_zstd_dictionary_bytes_v1(handle_,output,capacity,&written);
-        return result(status,written,"dictionary export");
+        return result(status,written,"dictionary export","cix_zstd_dictionary_bytes_v1");
     }
     DictionaryBufferResult encode(const cix_dictionary_options_v1 &options,
                                    const std::uint8_t *input,std::size_t length,
                                    std::uint8_t *output,std::size_t capacity) const {
         require_handle();std::size_t written=0;
         auto status=cix_zstd_dictionary_encode_v1(handle_,&options,input,length,output,capacity,&written);
-        return result(status,written,"dictionary encode");
+        return result(status,written,"dictionary encode","cix_zstd_dictionary_encode_v1");
     }
     DictionaryBufferResult decode(const cix_dictionary_options_v1 &options,
                                    const cix_dictionary_identity_v1 &identity,
@@ -63,19 +63,20 @@ public:
                                    std::uint8_t *output,std::size_t capacity) const {
         require_handle();std::size_t written=0;
         auto status=cix_zstd_dictionary_decode_v1(handle_,&options,&identity,input,length,output,capacity,&written);
-        return result(status,written,"dictionary decode");
+        return result(status,written,"dictionary decode","cix_zstd_dictionary_decode_v1");
     }
 private:
     explicit ZstdDictionary(cix_zstd_dictionary *handle) noexcept:handle_(handle) {}
-    static void check(cix_status status,const char *operation) {
-        if(status!=CIX_STATUS_OK)throw StatusError(status,operation);
+    static void check(cix_status status,const char *operation,const char *native_operation) {
+        if(status!=CIX_STATUS_OK)throw StatusError(status,operation,ErrorMessage::operation_failed,native_operation);
     }
-    static DictionaryBufferResult result(cix_status status,std::size_t written,const char *operation) {
-        if(status!=CIX_STATUS_OUTPUT_TOO_SMALL)check(status,operation);
+    static DictionaryBufferResult result(cix_status status,std::size_t written,const char *operation,const char *native_operation) {
+        if(status!=CIX_STATUS_OUTPUT_TOO_SMALL)check(status,operation,native_operation);
         return {status,written};
     }
     void require_handle() const {
-        if(!handle_)throw StatusError(CIX_STATUS_INVALID_ARGUMENT,"moved-from ZstdDictionary");
+        if(!handle_)throw StatusError(CIX_STATUS_INVALID_ARGUMENT,"moved-from ZstdDictionary",
+                                     ErrorMessage::moved_from,"ZstdDictionary");
     }
     void destroy() noexcept {if(handle_){cix_zstd_dictionary_free(handle_);handle_=nullptr;}}
     cix_zstd_dictionary *handle_=nullptr;

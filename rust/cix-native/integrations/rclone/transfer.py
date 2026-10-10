@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -17,7 +18,30 @@ import time
 import uuid
 from dataclasses import dataclass, field
 
-from help_catalog import argparse_description, argparse_help
+def _load_sibling_help_catalog():
+    module_name = "_cix_rclone_help_catalog"
+    path = Path(__file__).resolve().with_name("help_catalog.py")
+    spec = importlib.util.spec_from_file_location(module_name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(module_name)
+    module = importlib.util.module_from_spec(spec)
+    missing = object()
+    previous = sys.modules.get(module_name, missing)
+    sys.modules[module_name] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        if previous is missing:
+            sys.modules.pop(module_name, None)
+        else:
+            sys.modules[module_name] = previous
+        raise
+    return module
+
+
+_help_catalog = _load_sibling_help_catalog()
+argparse_description = _help_catalog.argparse_description
+argparse_help = _help_catalog.argparse_help
 
 INPUT_MAX = 65536
 ARCHIVE_MAX = 147456

@@ -253,6 +253,34 @@
       "forms": {
         "other": "{path}"
       }
+    },
+    "cli.parallelism.invalid": {
+      "context": "Invalid --parallelism value. Preserve the literal option name --parallelism and accepted values blocks and candidates; the supplied invalid value is not echoed.",
+      "parameters": {},
+      "forms": {
+        "other": "--parallelism accepts blocks or candidates"
+      }
+    },
+    "cli.flush_interval.encoding_only": {
+      "context": "Decoding rejects --flush-interval. Preserve the literal option name --flush-interval; encoding is the operation mode.",
+      "parameters": {},
+      "forms": {
+        "other": "--flush-interval applies to encoding only"
+      }
+    },
+    "cli.threads.positive_required": {
+      "context": "Zero --threads is rejected. Preserve the literal option name --threads; the supplied value is not echoed.",
+      "parameters": {},
+      "forms": {
+        "other": "--threads must be positive"
+      }
+    },
+    "cli.threads.limit_exceeded": {
+      "context": "--threads exceeds the fixed limit of 20 workers. Preserve the literal option name --threads and fixed limit 20; the supplied value is not echoed.",
+      "parameters": {},
+      "forms": {
+        "other": "--threads is limited to 20 workers"
+      }
     }
   }
 }

@@ -1,7 +1,7 @@
 # Generated workspace manifest. Edit the maintained source template before
 # producing a new source export.
 [workspace]
-members = ["rust/cix-native", "rust/cix-portable"]
+members = ["rust/cix-native", "rust/cix-portable", "rust/cix-codec-primitives"]
 resolver = "2"
 
 # Cargo reads custom profiles only from the workspace root. This deliberately

@@ -1,4 +1,5 @@
 pub mod c_api;
+pub mod c_capabilities_api;
 pub mod c_dictionary_api;
 pub mod c_format_api;
 pub mod c_presentation_api;

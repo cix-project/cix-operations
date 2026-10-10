@@ -4,6 +4,15 @@ This notice records the registry crates resolved by the Cargo.lock shipped with 
 
 `Linux runtime` means Cargo resolved the crate for the x86_64-unknown-linux-gnu final CLI dependency graph; `build-only` means it was used while building; target-only entries remain in the lock for the listed platform. System libraries are not Rust crates and remain covered by their distribution packages and existing CIX native notices.
 
+## First-party shared codec source
+
+`cix-codec-primitives` version `0.1.0`, at `rust/cix-codec-primitives`, is
+CIX-authored source covered by the existing MIT licence scope. Its item macros
+share the existing arithmetic, combinatorial and adaptive bodies between the
+native and portable crates. It adds no third-party registry dependency; the
+registry inventory and reproduced licence texts below are unchanged. The
+package's copied `LICENSE` preserves the existing source-scope declarations.
+
 ## Locked component inventory
 
 | Crate | Version | Cargo.lock checksum | Registry source | Cargo-declared licence | Build scope |

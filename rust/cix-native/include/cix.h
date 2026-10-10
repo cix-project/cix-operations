@@ -85,6 +85,56 @@ cix_status cix_context_last_error(const cix_context *context,
  * no incremental API, and no process-RSS hard-cap guarantee.
  */
 
+#define CIX_NATIVE_CAPABILITIES_ABI_VERSION_1 UINT32_C(1)
+#define CIX_NATIVE_DECODE_CIXG1 (UINT64_C(1) << 0)
+#define CIX_NATIVE_DECODE_CIXG2 (UINT64_C(1) << 1)
+#define CIX_NATIVE_DECODE_CIXM5 (UINT64_C(1) << 2)
+#define CIX_NATIVE_DECODE_CIXM6 (UINT64_C(1) << 3)
+#define CIX_NATIVE_DECODE_CIXB1 (UINT64_C(1) << 4)
+#define CIX_NATIVE_DECODE_CIXZ1 (UINT64_C(1) << 5)
+#define CIX_NATIVE_PROCESS_FREE (UINT64_C(1) << 0)
+#define CIX_NATIVE_HOST_SCHEDULED (UINT64_C(1) << 1)
+#define CIX_NATIVE_COMPLETE_BUFFER (UINT64_C(1) << 2)
+#define CIX_NATIVE_COOPERATIVE_BUDGETS (UINT64_C(1) << 3)
+#define CIX_NATIVE_NO_C_DEADLINE_OPTION (UINT64_C(1) << 4)
+#define CIX_NATIVE_NO_HARD_RSS_CAP (UINT64_C(1) << 5)
+#define CIX_NATIVE_NO_FULL_ENGINE_FALLBACK (UINT64_C(1) << 6)
+#define CIX_NATIVE_NO_C_CANCELLATION_OPTION (UINT64_C(1) << 7)
+
+/** Capability layout version is independent of archive revisions and dependency
+ * versions. Masks describe linked decoder families, not acceptance of every
+ * variant, resource budget or malformed archive. CIXF1 is CIXM filename-footer
+ * metadata, not a separate native entry magic; CIXW1/full-engine frames are not
+ * advertised. standard_decode_formats uses bit (CIX_FORMAT_* - 1) from
+ * cix_formats.h: gzip, zlib, deflate, bzip2, xz, zstd, brotli, LZ4 frame,
+ * Snappy framed. Those selected-format operations are a separate buffer API.
+ * workers defaults to one; hosts schedule independent calls/contexts.
+ * Memory/output limits are admission checks, not OS RSS enforcement.
+ * The cix.h/cix_formats.h buffer options expose no deadline/cancellation handle.
+ * Rust NativeOptions can supply cooperative polling-point controls; no hard
+ * deadline or force preemption is promised by this C descriptor. */
+typedef struct cix_native_buffer_capabilities_v1 {
+    uint32_t abi_version;
+    uint32_t struct_size;
+    uint64_t cix_decode_families;
+    uint64_t standard_decode_formats;
+    uint64_t execution_flags;
+    uint32_t default_workers;
+    uint32_t reserved;
+} cix_native_buffer_capabilities_v1;
+
+/** Write a deterministic v1 prefix for the linked library, without contexts,
+ * input/provider/file/process work or full-engine discovery. out must point to
+ * writable storage for the successful prefix and must not be concurrently
+ * accessed. Unaligned storage is accepted. NULL or overflowing pointer/size
+ * ranges return INVALID_ARGUMENT; unknown version returns INVALID_OPTIONS;
+ * a short non-NULL buffer returns OUTPUT_TOO_SMALL. Failures write no bytes.
+ * Larger buffers are accepted: only sizeof(v1) bytes are written, trailing
+ * bytes remain untouched, and struct_size is the written prefix size.
+ * Non-NULL dangling/unwritable pointers cannot be diagnosed by the C ABI. */
+cix_status cix_native_buffer_capabilities_query(uint32_t abi_version,
+                                               void *out, size_t out_size);
+
 #ifdef __cplusplus
 }
 #endif

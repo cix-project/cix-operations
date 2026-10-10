@@ -15,12 +15,12 @@ The portable decoder intentionally accepts only the listed routes/coders,
 CIXG1 zero-history archives, 64 KiB-or-smaller blocks, and bounded input/output.
 It must reject an otherwise valid native archive outside that subset.
 
-The core uses source references to the native `rank.rs`, `combinatorics.rs`, and
-`adaptive.rs`, so arithmetic and rank coding semantics have one source while the
-native crate remains unchanged. Before distributing this adapter, move those
-modules into a reviewed shared crate and add it to the shipping allowlist and
-third-party/dependency notices; the source reference is an implementation bridge,
-not an installation contract.
+The native and portable codec namespaces instantiate `rank_items!`,
+`combinatorics_items!` and `adaptive_items!` from the first-party
+`rust/cix-codec-primitives` package. Their algorithm bodies have one source;
+each consumer retains its own limits facade. The source exporter includes all
+three sibling crates, with matching workspace-relative dependencies and the
+shared package's existing licence scope recorded in the dependency notices.
 
 ## Raw ABI
 
@@ -63,4 +63,14 @@ builds nor downloads an artifact.
 
 ## Current qualification scope
 
-The portable native subset passed 16 native tests, WebAssembly compilation, Node stream checks, and both-direction native cross-decode. The browser stream wrapper passed with Chrome 151 on Linux, including fragmented and empty input, malformed/truncated/trailing data, limits and cancellation. These are focused fixture results for the documented CIXG1 subset, not full-engine browser support.
+Existing qualification covers the documented portable subset and a retained
+WebAssembly build. The accepted Node lifetime/u32 checks apply to the separately
+corrected JavaScript wrapper; they do not qualify an older wrapper merely
+because its Rust inputs match. The shared-source extraction requires its own
+namespace/budget checks, changed WebAssembly build and bounded ABI byte
+comparison before that changed boundary is qualified.
+
+Current browser qualification is blocked by cgroup migration under the required
+containment. The prepared browser fixture is source only; it does not establish
+current browser support. These focused results do not establish full-engine,
+platform or distribution readiness.

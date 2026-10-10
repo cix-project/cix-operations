@@ -56,3 +56,28 @@ CIX_JNI_LIBRARY=/absolute/path/to/libcix_jni.so \
 The contract exercises complete-buffer roundtrip and fragmented
 encoder/flush/finish/decoder/finish streaming with reset. It must only be run
 by the qualification scheduler against the selected native library.
+
+## Optional installed JAR package
+
+Enable `CIX_JAVA_INSTALL_PACKAGE=ON` to build `cix-native.jar` from the public
+Java wrapper and install it in `lib/java`, with the newly built JNI shim and
+selected qualified SDK in `lib`. The option defaults to OFF. Select one
+qualified JDK explicitly through `Java_JAVA_EXECUTABLE`,
+`Java_JAVAC_EXECUTABLE`, `Java_JAR_EXECUTABLE` and the corresponding JNI
+headers; do not mix JDK tools. No Maven, repository access or global install
+is needed. Use a private `CMAKE_INSTALL_PREFIX`.
+
+On Linux the installed shim uses `$ORIGIN` and a basename SDK dependency,
+including when the selected SDK has no SONAME. Supply both installed absolute
+library paths to `NativeCix.load`. Loading different paths later is rejected.
+The installed package includes the chosen native artifact; its qualification,
+licences and supported target remain those of that exact SDK. This build option
+does not qualify another SDK, a public release or other operating systems.
+
+The separate `installed-package-consumer` application compiles using only the
+installed JAR classpath. Its runtime verifies the wrapper code source and both
+installed native mappings, exercises complete-buffer ownership and incremental
+binary/empty/cancel/reset/isolation/close behavior, and requires four exact
+restorations by the independently selected public C decoder. Run it only under
+the owner's bounded qualification controls. The JNI and public wrapper sources
+are unchanged by this packaging option.

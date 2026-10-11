@@ -16,19 +16,27 @@ This is project-specific recovery knowledge in the PRIVATE `cix-project/cix-oper
 
 * At task creation or material scope changes, identify useful parallelization immediately: independent bounded outputs/results, genuine dependencies and simultaneous starts, actual writer/resource conflicts and reasons for necessary sequence. Keep one integration owner and use context affinity. Reuse adequate tasks/acceptance; no artificial child issues, filler, template or ACK gate. [Current 13:28 UTC workflow](https://linear.app/maldous/issue/CIX-91#comment-ff0d7e18-645b-4e70-89ad-15f37b6825b3).
 
+## Adopted worker-result practice — 12 October 2026 AEDT
+
+Henri adopted the result convention after a real NEW Worker11-to-Henri handoff, with complete artifact receiving and independent verification observed by 11 October13:43:00UTC (12October00:43:00AEDT). See [the actual adoption and receiving endpoint](https://linear.app/maldous/issue/CIX-345#comment-4ee30df1-e505-4bba-9bcd-6d49caf205ab), [full practice artifact](https://linear.app/maldous/issue/CIX-345#comment-ba06f75a-1a0c-4197-9ef9-3211bb1d8ac3) and [actual concise carrier](https://linear.app/maldous/issue/CIX-345#comment-d0112fcb-856d-453f-a1af-049eab54819d).
+
+For new useful handoffs, include the concrete output/disposition and qualification stage, exact full-artifact evidence/vector, changed claims/owner, material limitations/unknowns, actual safe release or named dependency, and next integration owner/action. A short paragraph or six short lines is sufficient when it retains every material fact; labels/layout are optional. Full artifacts remain in their existing Linear issues. The sender reports only observed pickup/freeze/save/readback/send; the receiver separately records actual reading/decision/integration. Successful submission alone proves neither receiving nor adoption. No word/template/schema/ACK gate or historical-result rewrite is introduced. Source acceptance, executed evidence and deployed delivery remain distinct.
+
+This is one actual adopted operating handoff, not a measured latency/speedup, full rolloutPASS, runtime/product acceptance or physical-resource release. Rowan's scheduling integration, otherCIX345 packages and later repository revision require their own evidence. Original failures, exclusive writers, correction custody and all existing holds remain.
+
 ## Roles, delegation and reserved pairs
 
 These are established fictional AI roles, not invented people, human performance claims or separate Linear user accounts.
 
 | Role | Current accountability | Reserved workers |
 | --- | --- | --- |
-| Morgan — Managing Director | Programme priorities, cross-lane decisions, coordination and upward consolidation | No extra worker pair |
+| Morgan — CIX Manager | Programme priorities, cross-lane decisions, coordination and upward consolidation | No extra worker pair |
 | Eli — Engineering Delivery | Engineering delivery; selected Foo execution and integration | 1–2 |
 | Quinn — Quality Review | Independent technical/security acceptance and final source dispositions | 3–4 |
-| Sage — Support / environment and readiness | Dependency, support/admin, operator and readiness evidence | 5–6 |
+| Sage — Support Admin | Dependency, support/admin, operator and readiness evidence | 5–6 |
 | Rowan — Resource Scheduler | Capacity, reservations, queue fit and allocation reconciliation | 7–8 |
 | Iris — Interface Integrator | Interface contracts and integration | 9–10 |
-| Henri — Human Resources / operating practice | Duties, topology, workload planning, live titles and operating agreement | 11–12 |
+| Henri — Human Resources | Duties, topology, workload planning, live titles and operating agreement | 11–12 |
 | Camille — Chronicle Editor | Chronicle continuity, editorial source and narrative consolidation | 13–14 |
 | Luca — Layout Manager | Layout, website and specifically authorized artifact delivery | 15–16 |
 
@@ -105,7 +113,7 @@ Consult current issue claims before assigning further work; these are dated rece
 * **Enterprise/P2, CIX332:** Eli owns selected controller/backend/forwarder integration, Luca frontend. Failed coupled P2 remains FAILED, frontend ONE was absent at that failure; later source correction is not rerun/PASS/refund. [PG/root final](https://linear.app/maldous/issue/CIX-332#comment-6b0a7c32-c5e7-4a6a-a818-b97ce3b99dc5) closes selected PG oracle/source and root-config seam only;17unit/8integration/7root criteria UNRUN. C1-F1, composed R2a callback/pair, C20 compiler/caller and prelaunch compiler current reviews are independent actual lanes. No fabricated module-lexical promise identity, private authority or provider/globalCAS/fit acceptance.
 * **Support/recovery, CIX62:** [Final current chains](https://linear.app/maldous/issue/CIX-62#comment-7b69ba2f-4a63-40c2-9569-e4686d26e63c) accepts05/301 receivers/manifests SOURCE ONLY;12CHAIN+6RPA groups UNRUN. Proposed separate rate ledger now has actual source and independent14 FIRST [528b4178](https://linear.app/maldous/issue/CIX-62#comment-528b4178-a536-4bc9-a427-b6d07d177d73);C6 alone corrects. CIX338 actual Worker5 retention contract/cases has67 independent FIRST [03ebf40e](https://linear.app/maldous/issue/CIX-338#comment-03ebf40e-d1e2-436f-8b0b-b12ba10dbab3),36 UNRUN groups. Synthetic witnesses/proposed APIs do not supply authentic ingress, identity, scoped authorization, trusted clock, sanitizer, custody or real atomic committed readback.
 * **Scientific workflows, CIX334:** [Current consolidation](https://linear.app/maldous/issue/CIX-334#comment-f2922977-e00e-4c4f-bdea-7b2a4b1e0083) retains independent XB/PC/DW FIRSTs and DR003 affected closure. [Quinn DW final](https://linear.app/maldous/issue/CIX-334#comment-74661652-c5d2-4f94-b141-528043e64f58) is source/oracle acceptance,29 tests UNRUN;DR19 UNRUN. Installed NumPy/Dask/native provider, genuine residency/IEEE/graph/factory/custody/rights/full fit remain external. Original55/56 corrections and archived old53 source custody remain separate.
-* **Interface/desktop, CIX336–337:** Serializer9/10 implementation and different-author FIRSTs have actual outputs; retain [Iris receiving](https://linear.app/maldous/issue/CIX-336#comment-eb3122d2-70a2-4c81-ab62-ca6f0290c3c1). I47 spool/capture/broker selected affected source findings are closed with19/31/8 UNRUN groups, not runtime/OS/Windows/UI/fit acceptance. New CIX339 ACK/commit contract and CIX340 recovery contract retain their actual authors; no live protocol implementation is inferred.
+* **Interface/desktop, CIX336–337:** Serializer9/10 implementation and different-author FIRSTs have actual outputs; retain [Iris receiving](https://linear.app/maldous/issue/CIX-336#comment-eb3122d2-70a2-4c81-ab62-ca6f0290c3c1). Selected I47 spool (CIX334), bounded capture (CIX337) and desktop broker (CIX337) affected findings are closed at SOURCE scope, with respectively 19, 31 and 8 authored groups UNRUN; this establishes no runtime, OS, Windows, UI or physical-fit acceptance. New CIX339 ACK/commit contract and CIX340 recovery contract retain their actual authors; no live protocol implementation is inferred.
 * **Allocation, CIX341:** Actual58 consumer-correspondence source is under independent60 review; result/dependencies belong in the existing issue, not a new collector or physical benchmark. [Current claims input](https://linear.app/maldous/issue/CIX-140#comment-9974b88b-dc35-4aee-a3a0-76fbda9c9aac).
 * **Chronicle, CIX133:** [5–11 October reader](https://linear.app/maldous/issue/CIX-133#comment-70f6eed7-9fea-43b6-9781-e1d44f523f65) retains its exact original prefix plus late11October afterword. DW final acceptance occurred12October Melbourne and stays outside that closed week. New [four-panel caption draft](https://linear.app/maldous/issue/CIX-133#comment-3e64b926-53fb-44a0-8b77-7b7e386dd2ee) has distinct13 editorial review; no canonical edition/art/publication is inferred.
 

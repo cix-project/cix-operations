@@ -190,7 +190,7 @@ defmodule SymphonyElixir.Orchestrator do
   @doc "Resolve a job plan from the actual current manager reservation and owner PID."
   @spec native_job_plan(String.t(), String.t(), pid()) :: {:ok, map()} | {:error, term()}
   def native_job_plan(issue_id, generation, owner) do
-    GenServer.call(__MODULE__, {:native_job_plan, issue_id, generation, owner}, 5_000)
+    GenServer.call(__MODULE__, {:native_job_plan, issue_id, generation, owner}, 30_000)
   end
 
   def handle_call({:native_job_plan, issue_id, generation, owner}, _from, state) do

@@ -18,7 +18,7 @@ defmodule SymphonyElixir.JobLifecycle do
   def open(issue) do
     case Process.whereis(__MODULE__) do
       nil -> {:error, :job_lifecycle_backend_not_installed}
-      _ -> GenServer.call(__MODULE__, {:open, issue})
+      _ -> GenServer.call(__MODULE__, {:open, issue}, 35_000)
     end
   end
 
@@ -88,7 +88,7 @@ defmodule SymphonyElixir.JobLifecycle do
 
   def remote_call(tool, arguments, fun) do
     with {:ok, launch} <- reserve(context(), :provider),
-         :ok <- GenServer.call(__MODULE__, {:remote_intent, launch, tool, arguments}) do
+         :ok <- GenServer.call(__MODULE__, {:remote_intent, launch, tool, arguments}, 35_000) do
       try do
         result = fun.()
         GenServer.call(__MODULE__, {:remote_result, launch, result})
@@ -172,10 +172,10 @@ defmodule SymphonyElixir.JobLifecycle do
     end
   end
 
-  defp reserve(%{generation: gen}, kind), do: GenServer.call(__MODULE__, {:reserve, gen, kind})
+  defp reserve(%{generation: gen}, kind), do: GenServer.call(__MODULE__, {:reserve, gen, kind}, 35_000)
   defp reserve(_, _), do: {:error, :launch_generation_unbound}
   defp finish(launch), do: GenServer.call(__MODULE__, {:finish, launch.generation, launch.id})
-  defp backend_command(launch, exe, args), do: GenServer.call(__MODULE__, {:command, launch, exe, args})
+  defp backend_command(launch, exe, args), do: GenServer.call(__MODULE__, {:command, launch, exe, args}, 35_000)
 
   def handle_call({:open, _issue}, _from, %{recovery: recovery} = state) when recovery != :ok,
     do: {:reply, {:error, {:native_startup_reconciliation_required, recovery}}, state}

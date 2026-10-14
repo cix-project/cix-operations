@@ -407,7 +407,7 @@ defmodule SymphonyElixir.Codex.AppServer do
         case thread_payload do
           %{"id" => thread_id} ->
             if confirm_selected_app_tools(port, thread_id, selected_keys, diagnostic_context),
-              do: {:ok, thread_id}, else: {:error, :selected_app_tools_receiving_unconfirmed}
+              do: {:ok, thread_id}, else: {:error, {:selected_app_tools_receiving_unconfirmed, %{receiving: :unconfirmed}}}
           _ -> {:error, {:invalid_thread_payload, thread_payload}}
         end
 
@@ -511,25 +511,63 @@ defmodule SymphonyElixir.Codex.AppServer do
 
   defp confirm_selected_app_tools(_port, _thread, nil, _context), do: true
   defp confirm_selected_app_tools(port, thread, expected, context) do
-    with {:ok, %{"apps" => apps, "missingAppIds" => []}} <-
-           read_selected_apps(port, thread, context, 1003),
-         true <- Enum.sort(Enum.map(apps, & &1["id"])) == Enum.sort(Map.keys(expected)) do
-      Enum.all?(apps, fn app ->
-        summaries = app["toolSummaries"]
-        true = is_list(summaries)
-        names = Enum.map(summaries, & &1["name"])
-        true = Enum.all?(names, &is_binary/1) and length(names) == MapSet.size(MapSet.new(names))
-        true = Enum.all?(summaries, &is_boolean(&1["isEnabled"]))
-        enabled = Enum.filter(summaries, &(&1["isEnabled"] === true))
-        Enum.sort(Enum.map(enabled, & &1["name"])) == Enum.sort(Map.fetch!(expected, app["id"])) and
-          Enum.all?(enabled, &(&1["isReadOnly"] === true and is_nil(&1["disabledReason"])))
-      end)
-    else
-      _ -> false
-    end
+    reply = read_selected_apps(port, thread, context, 1003)
+    confirmed =
+      with {:ok, %{"apps" => apps, "missingAppIds" => []}} <- reply,
+           true <- Enum.sort(Enum.map(apps, & &1["id"])) == Enum.sort(Map.keys(expected)) do
+        Enum.all?(apps, fn app ->
+          summaries = app["toolSummaries"]
+          true = is_list(summaries)
+          names = Enum.map(summaries, & &1["name"])
+          true = Enum.all?(names, &is_binary/1) and length(names) == MapSet.size(MapSet.new(names))
+          # The pinned AppToolSummary schema defaults an absent isEnabled to true.
+          true = Enum.all?(summaries, &is_boolean(Map.get(&1, "isEnabled", true)))
+          enabled = Enum.filter(summaries, &(Map.get(&1, "isEnabled", true) === true))
+          Enum.sort(Enum.map(enabled, & &1["name"])) == Enum.sort(Map.fetch!(expected, app["id"])) and
+            Enum.all?(enabled, &(&1["isReadOnly"] === true and is_nil(&1["disabledReason"])))
+        end)
+      else
+        _ -> false
+      end
+    log_selected_app_scope(reply, expected, confirmed)
+    confirmed
   rescue
-    _ -> false
+    _ ->
+      Logger.warning("Selected owned-thread app scope shape invalid; launch held")
+      false
   end
+
+  defp log_selected_app_scope({:ok, %{"apps" => apps, "missingAppIds" => missing}}, expected, confirmed)
+       when is_list(apps) and is_list(missing) do
+    rows = Enum.map(Enum.take(apps, 3), fn app ->
+      tools = app["toolSummaries"] || []
+      true = is_list(tools)
+      known = Map.get(expected, app["id"], [])
+      selected = Enum.map(known, fn name ->
+        matches = Enum.filter(tools, &(&1["name"] == name))
+        flags = Enum.map(Enum.take(matches, 1), fn tool ->
+          enabled = Map.get(tool, "isEnabled", true)
+          %{enabled_present: Map.has_key?(tool, "isEnabled"),
+            enabled: if(is_boolean(enabled), do: enabled, else: "invalid"),
+            readonly: tool["isReadOnly"] === true,
+            disabled_reason_present: not is_nil(tool["disabledReason"])}
+        end)
+        %{name: name, matches: length(matches), flags: flags}
+      end)
+      %{expected_app: Map.has_key?(expected, app["id"]), tool_count: length(tools),
+        explicit_enabled: Enum.count(tools, &(&1["isEnabled"] === true)),
+        explicit_disabled: Enum.count(tools, &(&1["isEnabled"] === false)),
+        absent_enabled: Enum.count(tools, &(not Map.has_key?(&1, "isEnabled"))),
+        invalid_enabled: Enum.count(tools, &(not is_boolean(Map.get(&1, "isEnabled", true)))),
+        selected: selected}
+    end)
+    shape = %{confirmed: confirmed, app_count: length(apps), missing_app_count: length(missing), apps: rows}
+    text = Jason.encode!(shape)
+    true = byte_size(text) <= 4096
+    Logger.info("Selected owned-thread app scope: " <> text)
+  end
+  defp log_selected_app_scope(_reply, _expected, _confirmed),
+    do: Logger.warning("Selected owned-thread app scope response unavailable; launch held")
 
   defp start_turn(
          port,

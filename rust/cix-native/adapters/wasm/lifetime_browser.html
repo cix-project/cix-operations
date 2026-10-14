@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>CIX portable lifetime contract</title><pre id="result">RUNNING</pre>
+<script type="module">
+import { runLifetime } from './lifetime_contract.mjs';
+try {
+ const response=await fetch('./cix_portable.wasm');
+ if(!response.ok)throw new Error('WASM fetch failed');
+ const result=await runLifetime(await response.arrayBuffer());
+ document.getElementById('result').textContent=JSON.stringify(result);
+} catch(error) {document.getElementById('result').textContent=JSON.stringify({status:'FAIL',reason:String(error)});}
+</script>

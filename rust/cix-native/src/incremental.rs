@@ -6,7 +6,7 @@
 //! Memory admission charges owned buffers before giving the codec its remaining
 //! budget. It is not a process RSS ceiling; caller input/output storage is owned
 //! and budgeted by the caller. Deadlines apply to a complete stream until reset.
-use super::{codec_error, level, validate, LimitedWriter, NativeError, NativeOptions};
+use super::{codec_error, level, LimitedWriter, NativeError, NativeOptions};
 use crate::core::engine;
 use sha2::{Digest, Sha256};
 use std::io::Cursor;
@@ -60,7 +60,7 @@ struct Control {
 }
 impl Control {
     fn new(options: NativeOptions) -> Result<Self, NativeError> {
-        validate(&options)?;
+        options.validate()?;
         if options.memory_limit < BLOCK * 3 + WRAPPER + STATE_ALLOWANCE {
             return Err(NativeError::InvalidOptions(
                 "incremental streams require at least 197727 bytes of memory",

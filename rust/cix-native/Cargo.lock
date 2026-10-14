@@ -240,9 +240,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "cix-codec-primitives"
+version = "0.1.0"
+
+[[package]]
 name = "cix-native"
 version = "0.1.0"
 dependencies = [
+ "cix-codec-primitives",
  "argon2",
  "axum",
  "base64 0.22.1",

@@ -383,6 +383,14 @@ fn parse_command_arguments(o: &mut Opt, args: &[String]) -> Result<Vec<String>, 
 }
 
 fn finish_parse(o: &mut Opt, files: Vec<String>) -> Result<(), String> {
+    finish_parse_with_localizer(o, files, &crate::i18n::Localizer::english())
+}
+
+fn finish_parse_with_localizer(
+    o: &mut Opt,
+    files: Vec<String>,
+    localizer: &crate::i18n::Localizer<'_>,
+) -> Result<(), String> {
     o.inputs = if files.is_empty() {
         vec!["-".into()]
     } else {
@@ -410,7 +418,7 @@ fn finish_parse(o: &mut Opt, files: Vec<String>) -> Result<(), String> {
         }
     }
     if o.threads == 0 {
-        return Err("--threads must be positive".into());
+        return Err(render_threads_positive_required(localizer));
     }
     if o.decode && !o.memory_set {
         // A default decoder must accept PAQ archives emitted by the implicit
@@ -428,11 +436,15 @@ fn finish_parse(o: &mut Opt, files: Vec<String>) -> Result<(), String> {
 }
 
 pub(crate) fn parse() -> Result<Opt, String> {
+    parse_with_localizer(&crate::i18n::Localizer::english())
+}
+
+fn parse_with_localizer(localizer: &crate::i18n::Localizer<'_>) -> Result<Opt, String> {
     let mut o = default_options();
     let args: Vec<String> = env::args().collect();
     (o.decode, o.stdout) = decoder_program_name(&args);
     let files = parse_command_arguments(&mut o, &args)?;
-    finish_parse(&mut o, files)?;
+    finish_parse_with_localizer(&mut o, files, localizer)?;
     Ok(o)
 }
 fn parse_size(s: &str) -> Result<usize, String> {
@@ -722,9 +734,7 @@ fn execute_to_stdout(
             let src = open_input(&o.input)?;
             let mut lock = engine::stdout_writer::StdoutWriter::new().map_err(ioerr)?;
             if let Some(summary) = crate::cli_full_engine::encode_windows(o, src, &mut lock)? {
-                if o.explain || o.verbose {
-                    crate::cli_full_engine::report_window_summary(&summary);
-                }
+                crate::cli_full_engine::report_window_summary(&summary);
                 return Ok(());
             }
         }
@@ -779,9 +789,7 @@ fn execute_to_file(
             if crate::cli_full_engine::window_encode_ineligibility(o).is_none() {
                 let src = open_input(&o.input)?;
                 if let Some(summary) = crate::cli_full_engine::encode_windows(o, src, dst)? {
-                    if o.explain || o.verbose {
-                        crate::cli_full_engine::report_window_summary(&summary);
-                    }
+                    crate::cli_full_engine::report_window_summary(&summary);
                     return Ok(());
                 }
             }
@@ -897,9 +905,70 @@ fn render_block_limit(localizer: &crate::i18n::Localizer<'_>) -> String {
         })
 }
 
+fn threads_positive_required_message() -> crate::i18n::Message {
+    crate::i18n::Message::new("cli.threads.positive_required")
+}
+
+fn threads_limit_exceeded_message() -> crate::i18n::Message {
+    crate::i18n::Message::new("cli.threads.limit_exceeded")
+}
+
+fn render_threads_positive_required(localizer: &crate::i18n::Localizer<'_>) -> String {
+    localizer
+        .render(&threads_positive_required_message())
+        .unwrap_or_else(|_| "--threads must be positive".into())
+}
+
+fn render_threads_limit_exceeded(localizer: &crate::i18n::Localizer<'_>) -> String {
+    localizer
+        .render(&threads_limit_exceeded_message())
+        .unwrap_or_else(|_| "--threads is limited to 20 workers".into())
+}
+
+fn parallelism_invalid_message() -> crate::i18n::Message {
+    crate::i18n::Message::new("cli.parallelism.invalid")
+}
+
+fn render_parallelism_invalid(localizer: &crate::i18n::Localizer<'_>) -> String {
+    localizer
+        .render(&parallelism_invalid_message())
+        // Preserve the complete prior diagnostic if the catalog contract fails.
+        .unwrap_or_else(|_| "--parallelism accepts blocks or candidates".into())
+}
+
+fn flush_interval_encoding_only_message() -> crate::i18n::Message {
+    crate::i18n::Message::new("cli.flush_interval.encoding_only")
+}
+
+fn render_flush_interval_encoding_only(localizer: &crate::i18n::Localizer<'_>) -> String {
+    localizer
+        .render(&flush_interval_encoding_only_message())
+        // Preserve the complete prior diagnostic if the catalog contract fails.
+        .unwrap_or_else(|_| "--flush-interval applies to encoding only".into())
+}
+
+fn portfolio_invalid_message() -> crate::i18n::Message {
+    crate::i18n::Message::new("cli.portfolio.invalid")
+}
+
+fn render_portfolio_invalid(localizer: &crate::i18n::Localizer<'_>) -> String {
+    localizer.render(&portfolio_invalid_message())
+        .unwrap_or_else(|_| "--portfolio accepts fast, default or size".into())
+}
+
+fn external_profile_invalid_message() -> crate::i18n::Message {
+    crate::i18n::Message::new("cli.external_profile.invalid")
+}
+
+fn render_external_profile_invalid(localizer: &crate::i18n::Localizer<'_>) -> String {
+    localizer.render(&external_profile_invalid_message())
+        .unwrap_or_else(|_| "--profile accepts fast, default or size".into())
+}
+
 fn run() -> Result<(), String> {
-    let mut o = parse()?;
-    validate_options(&mut o)?;
+    let localizer = file_error_localizer(|name| env::var(name).ok());
+    let mut o = parse_with_localizer(&localizer)?;
+    validate_options_with_localizer(&mut o, &localizer)?;
     validate_multi_file_plan(&o)?;
     let mut failures = 0usize;
     for input in o.inputs.clone() {
@@ -1105,6 +1174,11 @@ pub(crate) fn atomic_file(
         let _ = fs::remove_file(&tmp);
         return Err(e);
     }
+    // Observe cancellation raised during sync/close before publishing output.
+    if let Err(e) = check_interrupted() {
+        let _ = fs::remove_file(&tmp);
+        return Err(e);
+    }
     if force {
         fs::rename(&tmp, p).map_err(|e| {
             let _ = fs::remove_file(&tmp);
@@ -1280,9 +1354,12 @@ fn cixm6_file_name(o: &Opt) -> Result<Option<&str>, String> {
         .ok_or_else(|| "input basename is not valid UTF-8".into())
 }
 
-fn validate_execution_mode(o: &mut Opt) -> Result<(), String> {
+fn validate_execution_mode(
+    o: &mut Opt,
+    localizer: &crate::i18n::Localizer<'_>,
+) -> Result<(), String> {
     if !matches!(o.parallelism.as_str(), "blocks" | "candidates") {
-        return Err("--parallelism accepts blocks or candidates".into());
+        return Err(render_parallelism_invalid(localizer));
     }
     if !o.threads_set
         && (o.decode
@@ -1332,7 +1409,10 @@ fn apply_native_profile(o: &mut Opt) -> Result<(), String> {
     Ok(())
 }
 
-fn validate_threads_and_format(o: &mut Opt) -> Result<(), String> {
+fn validate_threads_and_format(
+    o: &mut Opt,
+    localizer: &crate::i18n::Localizer<'_>,
+) -> Result<(), String> {
     // BEST searches memory-intensive native backends as well as block routes.
     // An explicit resource constraint is authoritative; raising search effort
     // alone must not silently exceed a caller's declared memory budget.
@@ -1340,7 +1420,7 @@ fn validate_threads_and_format(o: &mut Opt) -> Result<(), String> {
         o.memory = BEST_DEFAULT_MEMORY;
     }
     if o.threads > 20 {
-        return Err("--threads is limited to 20 workers".into());
+        return Err(render_threads_limit_exceeded(localizer));
     }
     if o.threads > 1
         && (o.decode
@@ -1394,7 +1474,7 @@ fn validate_m6_options(o: &Opt) -> Result<(), String> {
     Ok(())
 }
 
-fn validate_portfolio_options(o: &Opt) -> Result<(), String> {
+fn validate_portfolio_options(o: &Opt, localizer: &crate::i18n::Localizer<'_>) -> Result<(), String> {
     if let Some(p) = o.portfolio.as_deref() {
         if o.decode
             || o.test
@@ -1413,13 +1493,13 @@ fn validate_portfolio_options(o: &Opt) -> Result<(), String> {
             );
         }
         if !matches!(p, "fast" | "default" | "current" | "size") {
-            return Err("--portfolio accepts fast, default or size".into());
+            return Err(render_portfolio_invalid(localizer));
         }
     }
     Ok(())
 }
 
-fn validate_external_options(o: &Opt) -> Result<(), String> {
+fn validate_external_options(o: &Opt, localizer: &crate::i18n::Localizer<'_>) -> Result<(), String> {
     if o.external_backend.is_some() {
         if o.decode || o.test || o.list {
             return Err("--external is an encoding option".into());
@@ -1436,7 +1516,7 @@ fn validate_external_options(o: &Opt) -> Result<(), String> {
             return Err("--external conflicts with --route".into());
         }
         if !matches!(o.profile.as_str(), "fast" | "default" | "current" | "size") {
-            return Err("--profile accepts fast, default or size".into());
+            return Err(render_external_profile_invalid(localizer));
         }
     }
     Ok(())
@@ -1462,7 +1542,10 @@ fn validate_route_memory(o: &Opt) -> Result<(), String> {
     Ok(())
 }
 
-fn validate_route_state(o: &Opt) -> Result<(), String> {
+fn validate_route_state(
+    o: &Opt,
+    localizer: &crate::i18n::Localizer<'_>,
+) -> Result<(), String> {
     if o.history != 0 {
         if o.independent_blocks {
             return Err("--history conflicts with --independent-blocks".into());
@@ -1470,7 +1553,7 @@ fn validate_route_state(o: &Opt) -> Result<(), String> {
         return Err("persistent history is not supported by the current native routes".into());
     }
     if o.decode && o.flush_interval.is_some() {
-        return Err("--flush-interval applies to encoding only".into());
+        return Err(render_flush_interval_encoding_only(localizer));
     }
     if o.flush_interval.is_some() && !cfg!(unix) {
         return Err("--flush-interval requires Unix poll support on this platform".into());
@@ -1503,6 +1586,13 @@ fn validate_route_name(o: &Opt) -> Result<(), String> {
 }
 
 pub(crate) fn validate_options(o: &mut Opt) -> Result<(), String> {
+    validate_options_with_localizer(o, &crate::i18n::Localizer::english())
+}
+
+fn validate_options_with_localizer(
+    o: &mut Opt,
+    localizer: &crate::i18n::Localizer<'_>,
+) -> Result<(), String> {
     if o.max_output.is_some() {
         if !o.decode {
             return Err("--max-output requires decode, test or list mode".into());
@@ -1515,14 +1605,14 @@ pub(crate) fn validate_options(o: &mut Opt) -> Result<(), String> {
     if standard_mode(o).is_some() {
         return Ok(());
     }
-    validate_execution_mode(o)?;
+    validate_execution_mode(o, localizer)?;
     apply_native_profile(o)?;
-    validate_threads_and_format(o)?;
+    validate_threads_and_format(o, localizer)?;
     validate_m6_options(o)?;
-    validate_portfolio_options(o)?;
-    validate_external_options(o)?;
+    validate_portfolio_options(o, localizer)?;
+    validate_external_options(o, localizer)?;
     validate_route_memory(o)?;
-    validate_route_state(o)?;
+    validate_route_state(o, localizer)?;
     validate_route_name(o)
 }
 
@@ -1743,5 +1833,419 @@ mod block_limit_i18n_tests {
                 "cix: CIXG1 limits frames to 65536 bytes; effective block size is 65536 bytes"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod thread_range_diagnostics_i18n_tests {
+    use super::*;
+    use crate::i18n::{definitions, Catalog, Direction, Localizer, Message, Number, PluralCategory};
+
+    struct SyntheticCatalog(Option<&'static str>);
+    impl Catalog for SyntheticCatalog {
+        fn locale(&self) -> &str { "fr" }
+        fn direction(&self) -> Direction { Direction::Ltr }
+        fn pattern(&self, id: &str, _: PluralCategory) -> Option<&str> {
+            if matches!(id, "cli.threads.positive_required" | "cli.threads.limit_exceeded") {
+                self.0
+            } else {
+                None
+            }
+        }
+        fn plural_category(&self, _: &Number) -> PluralCategory { PluralCategory::Other }
+        fn format_number(&self, number: &Number) -> String { number.to_string() }
+    }
+
+    #[test]
+    fn message_contracts_preserve_ids_empty_arguments_and_english() {
+        let cases: [(Message, &str, &str); 2] = [
+            (threads_positive_required_message(), "cli.threads.positive_required",
+             "--threads must be positive"),
+            (threads_limit_exceeded_message(), "cli.threads.limit_exceeded",
+             "--threads is limited to 20 workers"),
+        ];
+        for (message, id, english) in cases {
+            assert_eq!(message.id, id);
+            assert!(message.args.is_empty());
+            let definition = definitions().iter().find(|entry| entry.id == id).unwrap();
+            assert!(definition.parameters.is_empty());
+            assert_eq!(definition.one, None);
+            assert_eq!(definition.plural, None);
+            assert_eq!(definition.other, english);
+            assert_eq!(Localizer::english().render(&message), Ok(english.into()));
+        }
+        assert_eq!(render_threads_positive_required(&Localizer::english()),
+                   "--threads must be positive");
+        assert_eq!(render_threads_limit_exceeded(&Localizer::english()),
+                   "--threads is limited to 20 workers");
+    }
+
+    #[test]
+    fn complete_synthetic_patterns_render_unicode_and_literal_braces() {
+        let catalog = SyntheticCatalog(Some("diagnostic complet: résumé {{literal}}"));
+        let localizer = Localizer::new(&catalog);
+        assert_eq!(render_threads_positive_required(&localizer),
+                   "diagnostic complet: résumé {literal}");
+        assert_eq!(render_threads_limit_exceeded(&localizer),
+                   "diagnostic complet: résumé {literal}");
+    }
+
+    #[test]
+    fn missing_or_invalid_patterns_fall_back_as_whole_messages() {
+        for pattern in [None, Some("traduit {"), Some("traduit {unused}")] {
+            let catalog = SyntheticCatalog(pattern);
+            let localizer = Localizer::new(&catalog);
+            assert_eq!(render_threads_positive_required(&localizer),
+                       "--threads must be positive");
+            assert_eq!(render_threads_limit_exceeded(&localizer),
+                       "--threads is limited to 20 workers");
+        }
+    }
+
+    #[test]
+    fn range_boundaries_adapters_and_validation_order_stay_unchanged() {
+        let english = Localizer::english();
+        for threads in [1, 20] {
+            let mut options = default_options();
+            options.threads = threads;
+            options.threads_set = true;
+            assert_eq!(finish_parse(&mut options, vec!["input".into()]), Ok(()));
+            assert_eq!(validate_options(&mut options), Ok(()));
+        }
+        let mut zero = default_options();
+        zero.threads = 0;
+        zero.threads_set = true;
+        zero.decode = true;
+        zero.parallelism = "invalid".into();
+        let memory = zero.memory;
+        let files = vec!["résumé-{literal}".into()];
+        let mut adapter = zero.clone();
+        assert_eq!(finish_parse(&mut adapter, files.clone()),
+                   finish_parse_with_localizer(&mut zero, files, &english));
+        assert_eq!(finish_parse_with_localizer(&mut zero, vec!["résumé-{literal}".into()], &english),
+                   Err("--threads must be positive".into()));
+        assert_eq!(zero.input, "résumé-{literal}");
+        assert_eq!(zero.inputs, vec!["résumé-{literal}"]);
+        assert_eq!(zero.memory, memory, "zero precedes default decode memory");
+        zero.stdout = true;
+        zero.output = Some("named-output".into());
+        assert_eq!(finish_parse_with_localizer(&mut zero, vec!["-".into()], &english),
+                   Err("-c conflicts with a named --output; use -o - for standard output".into()));
+        zero.stdout = false;
+        zero.output = None;
+        assert_eq!(finish_parse_with_localizer(&mut zero, vec!["same".into(), "same".into()], &english),
+                   Err("input path appears more than once: same".into()));
+
+        let mut excess = default_options();
+        excess.threads = 21;
+        excess.threads_set = true;
+        excess.level = 9;
+        let mut adapter = excess.clone();
+        assert_eq!(validate_options(&mut adapter),
+                   validate_options_with_localizer(&mut excess, &english));
+        assert_eq!(excess.memory, BEST_DEFAULT_MEMORY, "BEST mutation precedes upper limit");
+        assert_eq!(validate_options_with_localizer(&mut excess, &english),
+                   Err("--threads is limited to 20 workers".into()));
+        excess.decode = true;
+        excess.memory = 1;
+        assert_eq!(validate_threads_and_format(&mut excess, &english),
+                   Err("--threads is limited to 20 workers".into()),
+                   "upper limit precedes mode and minimum memory errors");
+        excess.decode = false;
+        excess.max_output = Some(1);
+        assert_eq!(validate_options_with_localizer(&mut excess, &english),
+                   Err("--max-output requires decode, test or list mode".into()));
+        excess.max_output = None;
+        excess.output_format = Some(StandardFormat::Gzip);
+        assert_eq!(validate_options_with_localizer(&mut excess, &english),
+                   Err("standard formats conflict with CIX container, route, backend, portfolio, stream, history, block, profile, parallelism, or thread overrides".into()));
+        excess.output_format = None;
+        excess.parallelism = "invalid".into();
+        assert_eq!(validate_options_with_localizer(&mut excess, &english),
+                   Err("--parallelism accepts blocks or candidates".into()));
+
+        let catalog = SyntheticCatalog(Some("diagnostic complet"));
+        let localizer = Localizer::new(&catalog);
+        let mut zero = default_options();
+        zero.threads = 0;
+        assert_eq!(finish_parse_with_localizer(&mut zero, vec!["-".into()], &localizer),
+                   Err("diagnostic complet".into()));
+        let mut excess = default_options();
+        excess.threads = 21;
+        excess.threads_set = true;
+        assert_eq!(validate_options_with_localizer(&mut excess, &localizer),
+                   Err("diagnostic complet".into()));
+    }
+}
+
+#[cfg(test)]
+mod execution_diagnostics_i18n_tests {
+    use super::*;
+    use crate::i18n::{definitions, Catalog, Direction, Localizer, Message, Number, PluralCategory};
+
+    struct SyntheticCatalog(Option<&'static str>);
+    impl Catalog for SyntheticCatalog {
+        fn locale(&self) -> &str { "fr" }
+        fn direction(&self) -> Direction { Direction::Ltr }
+        fn pattern(&self, id: &str, _: PluralCategory) -> Option<&str> {
+            if matches!(id, "cli.parallelism.invalid" | "cli.flush_interval.encoding_only") {
+                self.0
+            } else {
+                None
+            }
+        }
+        fn plural_category(&self, _: &Number) -> PluralCategory { PluralCategory::Other }
+        fn format_number(&self, number: &Number) -> String { number.to_string() }
+    }
+
+    #[test]
+    fn message_contracts_preserve_ids_empty_arguments_and_english() {
+        let cases: [(Message, &str, &str); 2] = [
+            (parallelism_invalid_message(), "cli.parallelism.invalid",
+             "--parallelism accepts blocks or candidates"),
+            (flush_interval_encoding_only_message(), "cli.flush_interval.encoding_only",
+             "--flush-interval applies to encoding only"),
+        ];
+        for (message, id, english) in cases {
+            assert_eq!(message.id, id);
+            assert!(message.args.is_empty());
+            let definition = definitions().iter().find(|entry| entry.id == id).unwrap();
+            assert!(definition.parameters.is_empty());
+            assert_eq!(definition.one, None);
+            assert_eq!(definition.plural, None);
+            assert_eq!(definition.other, english);
+            assert_eq!(Localizer::english().render(&message), Ok(english.into()));
+        }
+        assert_eq!(render_parallelism_invalid(&Localizer::english()),
+                   "--parallelism accepts blocks or candidates");
+        assert_eq!(render_flush_interval_encoding_only(&Localizer::english()),
+                   "--flush-interval applies to encoding only");
+    }
+
+    #[test]
+    fn complete_synthetic_patterns_render_unicode_and_literal_braces() {
+        let catalog = SyntheticCatalog(Some("diagnostic complet: résumé {{literal}}"));
+        let localizer = Localizer::new(&catalog);
+        assert_eq!(render_parallelism_invalid(&localizer),
+                   "diagnostic complet: résumé {literal}");
+        assert_eq!(render_flush_interval_encoding_only(&localizer),
+                   "diagnostic complet: résumé {literal}");
+    }
+
+    #[test]
+    fn missing_or_invalid_patterns_fall_back_as_whole_messages() {
+        for pattern in [None, Some("traduit {"), Some("traduit {unused}")] {
+            let catalog = SyntheticCatalog(pattern);
+            let localizer = Localizer::new(&catalog);
+            assert_eq!(render_parallelism_invalid(&localizer),
+                       "--parallelism accepts blocks or candidates");
+            assert_eq!(render_flush_interval_encoding_only(&localizer),
+                       "--flush-interval applies to encoding only");
+        }
+    }
+
+    #[test]
+    fn validation_order_and_english_adapter_stay_unchanged() {
+        let english = Localizer::english();
+        for value in ["blocks", "candidates"] {
+            let mut options = default_options();
+            options.parallelism = value.into();
+            options.threads = 1;
+            options.threads_set = true;
+            assert_eq!(validate_options(&mut options), Ok(()));
+        }
+        let mut options = default_options();
+        options.parallelism = "bad-{résumé}".into();
+        options.parallelism_set = true;
+        options.decode = true;
+        options.flush_interval = Some(Duration::from_secs(1));
+        options.history = 1;
+        options.threads = 4;
+        let mut adapter = options.clone();
+        assert_eq!(validate_options(&mut adapter),
+                   validate_options_with_localizer(&mut options, &english));
+        assert_eq!(validate_options_with_localizer(&mut options, &english),
+                   Err("--parallelism accepts blocks or candidates".into()));
+        assert_eq!(options.threads, 4, "invalid parallelism precedes implicit thread adjustment");
+        options.decode = false;
+        options.max_output = Some(1);
+        assert_eq!(validate_options_with_localizer(&mut options, &english),
+                   Err("--max-output requires decode, test or list mode".into()));
+        options.max_output = None;
+        options.output_format = Some(StandardFormat::Gzip);
+        assert_eq!(validate_options_with_localizer(&mut options, &english),
+                   Err("standard formats conflict with CIX container, route, backend, portfolio, stream, history, block, profile, parallelism, or thread overrides".into()));
+
+        let mut translated = default_options();
+        translated.parallelism = "invalid".into();
+        let catalog = SyntheticCatalog(Some("diagnostic complet"));
+        assert_eq!(validate_options_with_localizer(&mut translated, &Localizer::new(&catalog)),
+                   Err("diagnostic complet".into()));
+
+        let mut options = default_options();
+        options.decode = true;
+        options.flush_interval = Some(Duration::from_secs(1));
+        options.history = 1;
+        assert_eq!(validate_options_with_localizer(&mut options, &english),
+                   Err("persistent history is not supported by the current native routes".into()));
+        options.history = 0;
+        assert_eq!(validate_options_with_localizer(&mut options, &english),
+                   Err("--flush-interval applies to encoding only".into()));
+        let mut adapter = options.clone();
+        assert_eq!(validate_options(&mut adapter),
+                   validate_options_with_localizer(&mut options, &english));
+        let catalog = SyntheticCatalog(Some("diagnostic complet"));
+        assert_eq!(validate_options_with_localizer(&mut options, &Localizer::new(&catalog)),
+                   Err("diagnostic complet".into()));
+    }
+}
+
+#[cfg(test)]
+mod profile_choice_i18n_tests {
+    use super::*;
+    use crate::i18n::{definitions, Catalog, Direction, Localizer, Number, PluralCategory};
+
+    struct Synthetic(Option<&'static str>);
+    impl Catalog for Synthetic {
+        fn locale(&self) -> &str { "fr" }
+        fn direction(&self) -> Direction { Direction::Ltr }
+        fn pattern(&self, id: &str, _: PluralCategory) -> Option<&str> {
+            if matches!(id, "cli.portfolio.invalid" | "cli.external_profile.invalid") {
+                self.0
+            } else { None }
+        }
+        fn plural_category(&self, _: &Number) -> PluralCategory { PluralCategory::Other }
+        fn format_number(&self, n: &Number) -> String { n.to_string() }
+    }
+    fn options() -> Opt {
+        let mut o = default_options();
+        o.input = "absent-input".into();
+        o.threads = 1;
+        o.threads_set = true;
+        o
+    }
+    fn english_error(o: &mut Opt, expected: &str) {
+        let mut adapter = o.clone();
+        assert_eq!(validate_options(&mut adapter), Err(expected.into()));
+        assert_eq!(validate_options_with_localizer(o, &Localizer::english()),
+                   Err(expected.into()));
+    }
+
+    #[test]
+    fn contracts_keep_ids_zero_arguments_and_english() {
+        for (message, text) in [
+            (portfolio_invalid_message(), "--portfolio accepts fast, default or size"),
+            (external_profile_invalid_message(), "--profile accepts fast, default or size"),
+        ] {
+            assert!(message.args.is_empty());
+            let d = definitions().iter().find(|d| d.id == message.id).unwrap();
+            assert!(d.parameters.is_empty());
+            assert_eq!((d.one, d.plural), (None, None));
+            assert_eq!(d.other, text);
+            assert_eq!(Localizer::english().render(&message), Ok(text.into()));
+        }
+        assert_eq!(portfolio_invalid_message().id, "cli.portfolio.invalid");
+        assert_eq!(external_profile_invalid_message().id, "cli.external_profile.invalid");
+    }
+
+    #[test]
+    fn patterns_render_unicode_braces_and_complete_fallback() {
+        for (pattern, portfolio, external) in [
+            (Some("résumé {{literal}}"), "résumé {literal}", "résumé {literal}"),
+            (None, "--portfolio accepts fast, default or size", "--profile accepts fast, default or size"),
+            (Some("{"), "--portfolio accepts fast, default or size", "--profile accepts fast, default or size"),
+            (Some("{unused}"), "--portfolio accepts fast, default or size", "--profile accepts fast, default or size"),
+        ] {
+            let catalog = Synthetic(pattern);
+            let localizer = Localizer::new(&catalog);
+            assert_eq!(render_portfolio_invalid(&localizer), portfolio);
+            assert_eq!(render_external_profile_invalid(&localizer), external);
+            let mut o = options();
+            o.portfolio = Some("invalid".into());
+            assert_eq!(validate_portfolio_options(&o, &localizer), Err(portfolio.into()));
+            o.portfolio = None;
+            o.external_backend = Some("unavailable-provider".into());
+            o.profile = "invalid".into();
+            assert_eq!(validate_external_options(&o, &localizer), Err(external.into()));
+        }
+    }
+
+    #[test]
+    fn choices_keep_current_alias_and_english_adapter() {
+        for value in ["fast", "default", "current", "size"] {
+            for external in [false, true] {
+                let mut o = options();
+                if external {
+                    o.external_backend = Some("unavailable-provider".into());
+                    o.profile = value.into();
+                    o.profile_set = true;
+                } else { o.portfolio = Some(value.into()); }
+                let mut adapter = o.clone();
+                assert_eq!(validate_options(&mut adapter), Ok(()));
+                assert_eq!(validate_options_with_localizer(&mut o, &Localizer::english()), Ok(()));
+            }
+        }
+    }
+
+    #[test]
+    fn conflicts_and_prior_validations_keep_priority() {
+        let english = Localizer::english();
+        for mode in 0..6 {
+            let mut o = options();
+            o.portfolio = Some("invalid".into());
+            match mode {
+                0 => o.decode = true,
+                1 => o.test = true,
+                2 => o.list = true,
+                3 => o.external_backend = Some("unavailable-provider".into()),
+                4 => o.route = Some("auto".into()),
+                _ => o.profile_set = true,
+            }
+            assert_eq!(validate_portfolio_options(&o, &english),
+                Err("--portfolio conflicts with decode, --external, --route and --profile".into()));
+        }
+        for flush in [false, true] {
+            let mut o = options();
+            o.portfolio = Some("invalid".into());
+            if flush { o.flush_interval = Some(Duration::from_secs(1)); }
+            else { o.stream = true; }
+            assert_eq!(validate_portfolio_options(&o, &english),
+                Err("bounded portfolio selection conflicts with --stream/--flush-interval".into()));
+            o.portfolio = None;
+            o.external_backend = Some("unavailable-provider".into());
+            o.profile = "invalid".into();
+            assert_eq!(validate_external_options(&o, &english),
+                Err("bounded CIXB1 external encoding conflicts with --stream/--flush-interval".into()));
+        }
+        for mode in 0..3 {
+            let mut o = options();
+            o.external_backend = Some("unavailable-provider".into());
+            o.profile = "invalid".into();
+            match mode { 0 => o.decode = true, 1 => o.test = true, _ => o.list = true }
+            assert_eq!(validate_external_options(&o, &english),
+                Err("--external is an encoding option".into()));
+        }
+        let mut o = options();
+        o.external_backend = Some("unavailable-provider".into());
+        o.profile = "invalid".into();
+        o.input = "-".into();
+        o.route = Some("auto".into());
+        english_error(&mut o, "CIXB1 external profiles require a named, bounded input file");
+        o.input = "absent-input".into();
+        english_error(&mut o, "--external conflicts with --route");
+        o.route = None;
+        english_error(&mut o, "--profile accepts fast, default or size");
+        o.external_backend = None;
+        o.portfolio = Some("invalid".into());
+        o.parallelism = "invalid".into();
+        english_error(&mut o, "--parallelism accepts blocks or candidates");
+        o.parallelism = "blocks".into();
+        o.backend_set = true;
+        english_error(&mut o, "external/portfolio encoding does not support --format, --backend, --block-size or --independent-blocks overrides");
+        o.backend_set = false;
+        o.threads = 21;
+        english_error(&mut o, "--threads is limited to 20 workers");
+        o.threads = 1;
+        english_error(&mut o, "--portfolio accepts fast, default or size");
     }
 }

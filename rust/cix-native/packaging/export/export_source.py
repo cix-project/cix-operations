@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -70,6 +71,42 @@ def portable_members(native_root: Path, manifest: dict) -> tuple[Path, list[str]
     return portable_root, selected
 
 
+def shared_codec_members(native_root: Path, manifest: dict) -> tuple[Path, list[str]]:
+    specification = manifest["shared_codec_crate"]
+    shared_root = (native_root / specification["source_relative_to_native"]).resolve()
+    if not shared_root.is_dir():
+        raise ValueError(f"shared codec crate source root is missing: {shared_root}")
+    missing = [
+        relative for relative in specification["required_exact_files"]
+        if not (shared_root / relative).is_file()
+    ]
+    if missing:
+        raise ValueError("shared codec crate files missing: " + ", ".join(missing))
+    allowed = specification["allowed_globs"]
+    excluded_prefixes = specification["excluded_path_prefixes"]
+    excluded_suffixes = tuple(specification["excluded_suffixes"])
+    selected: list[str] = []
+    unexpected: list[str] = []
+    for path in sorted(shared_root.rglob("*")):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(shared_root).as_posix()
+        if any(relative == prefix or relative.startswith(f"{prefix}/")
+               for prefix in excluded_prefixes):
+            continue
+        if relative.endswith(excluded_suffixes):
+            continue
+        if any(relative == pattern or
+               (pattern.endswith("/**") and relative.startswith(pattern[:-2]))
+               for pattern in allowed):
+            selected.append(relative)
+        else:
+            unexpected.append(relative)
+    if unexpected:
+        raise ValueError("unallowlisted shared codec source files: " + ", ".join(unexpected))
+    return shared_root, selected
+
+
 def copy_members(source_root: Path, destination_root: Path,
                  members: list[str], digests: dict[str, str], prefix: str) -> None:
     for relative in members:
@@ -80,19 +117,124 @@ def copy_members(source_root: Path, destination_root: Path,
         digests[f"{prefix}/{relative}"] = file_digest(destination)
 
 
-def relocate_member_release_profile(native_manifest: Path) -> None:
-    """Move the qualified profile declaration to the generated workspace root.
+def _manifest_table_headers(content: bytes) -> list[tuple[int, bytes]]:
+    """Locate table lines outside TOML strings and comments, without rewriting."""
+    headers: list[tuple[int, bytes]] = []
+    quote = b""
+    offset = 0
+    for line in content.splitlines(keepends=True):
+        if not quote and line.lstrip(b" \t").startswith(b"["):
+            headers.append((offset, line))
+        index = 0
+        while index < len(line):
+            if quote:
+                if quote.startswith(b'"') and line[index:index + 1] == b"\\":
+                    index += 2
+                elif line.startswith(quote, index):
+                    if len(quote) == 3:
+                        # Three to five quotes close a multiline value. The
+                        # extra one/two are content, never a new string opener.
+                        end = index + 3
+                        while end < len(line) and line[end:end + 1] == quote[:1]:
+                            end += 1
+                        if end - index > 5:
+                            raise ValueError("native release-lto profile no longer matches export contract")
+                        index = end
+                    else:
+                        index += 1
+                    quote = b""
+                else:
+                    index += 1
+            elif line[index:index + 1] == b"#":
+                break
+            elif line[index:index + 1] in (b'"', b"'"):
+                single = line[index:index + 1]
+                quote = single * 3 if line.startswith(single * 3, index) else single
+                index += len(quote)
+            else:
+                index += 1
+        offset += len(line)
+    return headers
 
-    Cargo ignores package profiles once a crate is a workspace member. The
-    maintained standalone manifest stays unchanged; this exact export rewrite
-    prevents an ignored-profile warning while preserving the same three values
-    in ROOT-Cargo.toml.in.
-    """
-    profile = """[profile.release-lto]\ninherits = \"release\"\nlto = true\ncodegen-units = 1\n"""
-    content = native_manifest.read_text(encoding="utf-8")
-    if not content.endswith(profile):
+
+def _header_key_value(token: str) -> str:
+    """Decode only one header key; no unrelated TOML values are interpreted."""
+    if token.startswith("'"):
+        return token[1:-1]
+    if not token.startswith('"'):
+        return token
+    body = token[1:-1]
+    decoded: list[str] = []
+    escapes = {"b": "\b", "t": "\t", "n": "\n", "f": "\f", "r": "\r",
+               '"': '"', "\\": "\\"}
+    index = 0
+    while index < len(body):
+        if body[index] != "\\":
+            decoded.append(body[index])
+            index += 1
+            continue
+        index += 1
+        if index >= len(body):
+            raise ValueError("native release-lto profile no longer matches export contract")
+        escape = body[index]
+        if escape in escapes:
+            decoded.append(escapes[escape])
+            index += 1
+        elif escape in ("u", "U"):
+            width = 4 if escape == "u" else 8
+            digits = body[index + 1:index + 1 + width]
+            if len(digits) != width or not re.fullmatch(r"[0-9A-Fa-f]+", digits):
+                raise ValueError("native release-lto profile no longer matches export contract")
+            value = int(digits, 16)
+            if value > 0x10ffff or 0xd800 <= value <= 0xdfff:
+                raise ValueError("native release-lto profile no longer matches export contract")
+            decoded.append(chr(value))
+            index += width + 1
+        else:
+            raise ValueError("native release-lto profile no longer matches export contract")
+    return "".join(decoded)
+
+
+def _guarded_profile_header(line: bytes) -> bool:
+    """Classify the first two table keys, including escaped quoted equivalents."""
+    key = r"""(?:[A-Za-z0-9_-]+|"(?:\\.|[^"\\])*"|'[^']*')"""
+    text = line.decode("utf-8")
+    first = re.match(r"^\s*\[\s*\[?\s*(" + key + r")\s*\.", text)
+    if first is None or _header_key_value(first.group(1)) != "profile":
+        return False
+    second = re.match(r"\s*(" + key + r")", text[first.end():])
+    if second is None:
         raise ValueError("native release-lto profile no longer matches export contract")
-    native_manifest.write_text(content.removesuffix(profile), encoding="utf-8")
+    return _header_key_value(second.group(1)) == "release-lto"
+
+
+def relocate_member_release_profile(native_manifest: Path) -> None:
+    """Remove only the unique qualified member profile, wherever it occurs.
+
+    The maintained standalone manifest stays unchanged. The generated root
+    template retains the exact three qualified values. Byte IO preserves every
+    unrelated section, comment and newline; ambiguous declarations fail before
+    the member manifest is written. This is a constrained rewrite, not a general
+    TOML parser or validation of unrelated Cargo fields.
+    """
+    profile = b'[profile.release-lto]\ninherits = "release"\nlto = true\ncodegen-units = 1\n'
+    content = native_manifest.read_bytes()
+    headers = _manifest_table_headers(content)
+    # Decoded aliases and descendants count as guarded declarations; only
+    # the unchanged canonical byte block itself is eligible for removal.
+    matches = [(index, start) for index, (start, line) in enumerate(headers)
+               if _guarded_profile_header(line)]
+    if len(matches) != 1:
+        raise ValueError("native release-lto profile no longer matches export contract")
+    index, start = matches[0]
+    end = headers[index + 1][0] if index + 1 < len(headers) else len(content)
+    if not content.startswith(profile, start):
+        raise ValueError("native release-lto profile no longer matches export contract")
+    remainder = content[start + len(profile):end]
+    if any(line.strip() and not line.lstrip().startswith(b"#")
+           for line in remainder.splitlines()):
+        raise ValueError("native release-lto profile no longer matches export contract")
+    native_manifest.write_bytes(content[:start] + content[start + len(profile):])
 
 
 def sanitize_exported_provider_notice_manifest(exported_root: Path, digests: dict[str, str]) -> None:
@@ -196,6 +338,9 @@ def materialise(source_root: Path, manifest_path: Path, output_directory: Path,
         portable_root, portable = portable_members(source_root, manifest)
         portable_destination = exported_root / "rust" / "cix-portable"
         copy_members(portable_root, portable_destination, portable, digests, "rust/cix-portable")
+        shared_root, shared = shared_codec_members(source_root, manifest)
+        shared_destination = exported_root / "rust" / "cix-codec-primitives"
+        copy_members(shared_root, shared_destination, shared, digests, "rust/cix-codec-primitives")
 
         templates = source_root / "packaging" / "export"
         root_files = {
@@ -229,11 +374,11 @@ def materialise(source_root: Path, manifest_path: Path, output_directory: Path,
         "schema": "cix-native-materialised-source-export-v1",
         "profile": profile,
         "dependency_closure_status": report["dependency_closure_status"],
-        "member_count": len(members) + len(portable),
+        "member_count": len(members) + len(portable) + len(shared),
         "members_sha256": digests,
         "layout_projections": {
             "debian": "rust/cix-native/packaging/debian copied byte-for-byte for dpkg-source",
-            "workspace": "native and portable crates retained under rust/",
+            "workspace": "native, portable and shared codec source crates retained under rust/",
             "release_lto_profile": (
                 "The canonical standalone native manifest retains its profile; "
                 "the export moves its exact declaration to the generated workspace root "

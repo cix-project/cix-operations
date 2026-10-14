@@ -22,13 +22,16 @@ python3 packaging/export/export_source.py \
 ```
 
 The exporter creates `/absolute/new/export-directory/cix-0.1.0` with a root
-Cargo workspace and both required crates under `rust/cix-native` and
-`rust/cix-portable`. The portable crate continues to use workspace-relative
-imports of selected native core modules; it does not duplicate the algorithms.
+Cargo workspace and all three required crates under `rust/cix-native`,
+`rust/cix-portable` and `rust/cix-codec-primitives`. Both consumers instantiate
+the shared source macros inside their existing codec namespaces. Their
+`../cix-codec-primitives` dependencies resolve to the exported third sibling;
+the seven required shared files are allowlisted and individually hashed.
+Missing required or unallowlisted shared source files fail selection.
 It also projects `rust/cix-native/packaging/debian` to the conventional root
 `debian/` directory and writes a member-hash manifest.
 
-The workspace lockfile must be generated offline from these two exact member
+The workspace lockfile must be generated offline from these three exact member
 crates and checked before `--locked` build or package commands are accepted.
 The exporter does not create an archive, sign, publish, upload, build, or
 install anything. `native-core-optional` is intentionally not a substitute for

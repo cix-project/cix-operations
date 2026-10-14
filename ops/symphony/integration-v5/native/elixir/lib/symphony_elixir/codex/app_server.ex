@@ -491,11 +491,21 @@ defmodule SymphonyElixir.Codex.AppServer do
       Map.put(acc, id, entry |> Map.put("enabled", true)
         |> Map.put("default_tools_enabled", false) |> Map.put("tools", tools))
     end)
-    Enum.reduce(servers, %{"apps" => apps}, fn {name, entry}, acc ->
+    Enum.reduce(servers, %{"apps" => non_null_app_config(apps)}, fn {name, entry}, acc ->
       true = is_binary(name) and Regex.match?(~r/\A[A-Za-z0-9_-]{1,128}\z/, name)
       true = is_map(entry) and Enum.any?(["command", "url"], fn key ->
         is_binary(entry[key]) and entry[key] != "" end)
       Map.put(acc, "mcp_servers." <> name <> ".enabled", false)
+    end)
+  end
+
+  defp non_null_app_config(config) do
+    config
+    |> Enum.reject(fn {key, value} ->
+      is_nil(value) and key in ~w(approval_mode approvals_reviewer default_tools_approval_mode default_tools_enabled destructive_enabled enabled links omit_tools_from open_world_enabled tools)
+    end)
+    |> Map.new(fn {key, value} ->
+      {key, if(is_map(value), do: non_null_app_config(value), else: value)}
     end)
   end
 

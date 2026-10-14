@@ -468,6 +468,10 @@ defmodule SymphonyElixir.Codex.AppServer do
   defp builtin_app_overrides(current_apps, selected, servers) do
     apps = current_apps || %{}
     true = is_map(apps)
+    apps = Map.update(apps, "_default", %{}, fn
+      nil -> %{}
+      entry -> entry
+    end)
     apps = Map.new(apps, fn {id, entry} ->
       true = is_map(entry)
       {id, Map.put(entry, "enabled", false)}

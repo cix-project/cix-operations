@@ -418,8 +418,8 @@ defmodule SymphonyElixir.Codex.AppServer do
       params = %{"cwd" => workspace, "includeLayers" => false}
       payload = %{"method" => "config/read", "id" => 1001, "params" => params}
       send_startup_message(port, payload, :read_mcp_configuration, diagnostic_context)
-      with {:ok, %{"config" => %{"mcp_servers" => servers}}} <-
-             await_startup_response(port, 1001, :read_mcp_configuration, diagnostic_context, params),
+      response = await_startup_response(port, 1001, :read_mcp_configuration, diagnostic_context, params)
+      with {:ok, %{"config" => %{"mcp_servers" => servers}}} <- response,
            true <- is_map(servers),
            true <- existing_sdk_transport?(servers["codex_apps"]),
            true <- servers["codex_apps"]["enabled"] != false,
@@ -434,7 +434,26 @@ defmodule SymphonyElixir.Codex.AppServer do
         Map.put(config, "mcp_servers.codex_apps.enabled_tools",
           ["linear.get_issue", "linear.list_comments", "github.get_pr_info", "github.fetch_pr_patch"])
       else
-        _ -> raise "Existing SDK MCP transport configuration is unconfirmed"
+        _ ->
+          config = case response do
+            {:ok, %{"config" => value}} when is_map(value) -> value
+            _ -> %{}
+          end
+          servers = if is_map(config["mcp_servers"]), do: config["mcp_servers"], else: %{}
+          names = Map.keys(servers) |> Enum.filter(fn name ->
+            is_binary(name) and Regex.match?(~r/\A[A-Za-z0-9_-]{1,31}\z/, name)
+          end) |> Enum.sort()
+          shape = %{
+            "config_keys" => Map.keys(config) |> Enum.sort(),
+            "mcp_table_present" => is_map(config["mcp_servers"]),
+            "server_names" => names,
+            "codex_apps_present" => Map.has_key?(servers, "codex_apps"),
+            "codex_apps_transport" => existing_sdk_transport?(servers["codex_apps"]),
+            "codex_apps_enabled" => is_map(servers["codex_apps"]) and servers["codex_apps"]["enabled"] != false,
+            "all_transports" => Enum.all?(servers, fn {_name, entry} -> existing_sdk_transport?(entry) end)
+          }
+          Logger.warning("Selected SDK MCP configuration shape: " <> Jason.encode!(shape))
+          raise "Existing SDK MCP transport configuration is unconfirmed"
       end
     else
       %{}

@@ -76,7 +76,7 @@ with this complete source-bound text:
 > experimental kernel adapter GPL-2.0-only. This metadata correction changes
 > no grant, NOTICE text, provider terms or package contents. Earlier retained
 > Apache metadata and unresolved-correspondence statements are dated preimages.
-> 
+>
 > The release-selection record still requires its own selected expression,
 > approved exact text members, rights receipt, source/tool/artifact/member
 > correspondence and actual receiving authority. Current wrapper metadata alone

@@ -1053,9 +1053,23 @@ defmodule SymphonyElixir.Codex.AppServer do
   defp await_startup_response(port, request_id, stage, context, params) do
     timeout_ms = Config.settings!().codex.read_timeout_ms
 
-    StartupDiagnostics.observe(stage, :response, context, port, params, timeout_ms, fn ->
+    result = StartupDiagnostics.observe(stage, :response, context, port, params, timeout_ms, fn ->
       with_timeout_response(port, request_id, timeout_ms, "")
     end)
+
+    case {stage, result, SymphonyElixir.JobLifecycle.context()} do
+      {:thread_start, {:error, {:response_error, %{"message" => message}}}, %{issue_id: issue_id}}
+          when is_binary(message) and issue_id in
+            ["32f25387-085c-43f2-99ad-dba4ff28692c", "73eaf815-7a67-4d60-8ebf-5b6545f75d16"] ->
+        safe = message
+          |> String.replace(~r/https?:\/\/[^\s]+/i, "<redacted-url>")
+          |> String.replace(~r/(?:Bearer|token|secret|api[_-]?key|password)[\s=:]+[^\s,;]+/i, "<redacted-credential>")
+          |> String.replace(~r/[A-Za-z0-9_-]{32,}/, "<redacted-value>")
+          |> String.slice(0, 512)
+        Logger.warning("Selected SDK thread/start error: " <> safe)
+      _ -> :ok
+    end
+    result
   end
 
   defp with_timeout_response(port, request_id, timeout_ms, pending_line) do

@@ -106,10 +106,9 @@ defmodule SymphonyElixir.SelectedCompletionRuntime do
              true <- is_map(data["plan_template"]),
              :ok <- File.mkdir_p(data["registry_root"]),
              :ok <- File.chmod(data["registry_root"], 0o700) do
-          config = Map.new(~w(registry_root phase_path phase_sha256 time_amendment_path
-                             time_amendment_sha256 boot_id), fn name ->
-            {String.to_existing_atom(name), data[name]}
-          end)
+          config = %{registry_root: data["registry_root"], phase_path: data["phase_path"],
+            phase_sha256: data["phase_sha256"], time_amendment_path: data["time_amendment_path"],
+            time_amendment_sha256: data["time_amendment_sha256"], boot_id: data["boot_id"]}
           config = Map.merge(config, %{backend: SymphonyElixir.ExistingLauncherBackend,
             plan_resolver: SymphonyElixir.ExistingLauncherPlan,
             command_validator: &SymphonyElixir.ExistingLauncherBinding.command_valid?/4,

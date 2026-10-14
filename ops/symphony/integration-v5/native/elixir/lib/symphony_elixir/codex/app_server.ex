@@ -4,7 +4,7 @@ defmodule SymphonyElixir.Codex.AppServer do
   """
 
   require Logger
-  alias SymphonyElixir.{Codex.DynamicTool, Config, PathSafety, SSH}
+  alias SymphonyElixir.{Codex.DynamicTool, Config, PathSafety, SSH, StartupDiagnostics}
 
   @initialize_id 1
   @thread_start_id 2
@@ -13,9 +13,11 @@ defmodule SymphonyElixir.Codex.AppServer do
   @port_line_bytes 1_048_576
   @max_stream_log_bytes 1_000
   @type session :: %{
+          optional(:startup_context) => map(),
           port: port(),
           metadata: map(),
           approval_policy: String.t() | map(),
+          approvals_reviewer: String.t() | nil,
           auto_approve_requests: boolean(),
           thread_sandbox: String.t(),
           turn_sandbox_policy: map(),
@@ -27,7 +29,7 @@ defmodule SymphonyElixir.Codex.AppServer do
 
   @spec run(Path.t(), String.t(), map(), keyword()) :: {:ok, map()} | {:error, term()}
   def run(workspace, prompt, issue, opts \\ []) do
-    with {:ok, session} <- start_session(workspace, opts) do
+    with {:ok, session} <- start_session(workspace, Keyword.put(opts, :issue, issue)) do
       try do
         run_turn(session, prompt, issue, opts)
       after
@@ -38,8 +40,12 @@ defmodule SymphonyElixir.Codex.AppServer do
 
   @spec start_session(Path.t(), keyword()) :: {:ok, session()} | {:error, term()}
   def start_session(workspace, opts \\ []) do
+    diagnostic_context =
+      StartupDiagnostics.context(Keyword.get(opts, :issue), Keyword.get(opts, :attempt))
+
     worker_host = Keyword.get(opts, :worker_host)
     dynamic_tool_binding = DynamicTool.bind()
+    dynamic_tool_binding = if SymphonyElixir.JobLifecycle.context(), do: Map.put(dynamic_tool_binding, :tool_specs, []), else: dynamic_tool_binding
 
     with {:ok, expanded_workspace} <- validate_workspace_cwd(workspace, worker_host),
          {:ok, port} <- start_port(expanded_workspace, worker_host, dynamic_tool_binding) do
@@ -47,12 +53,20 @@ defmodule SymphonyElixir.Codex.AppServer do
 
       with {:ok, session_policies} <- session_policies(expanded_workspace, worker_host),
            {:ok, thread_id} <-
-             do_start_session(port, expanded_workspace, session_policies, dynamic_tool_binding) do
+             do_start_session(
+               port,
+               expanded_workspace,
+               session_policies,
+               dynamic_tool_binding,
+               diagnostic_context
+             ) do
         {:ok,
          %{
            port: port,
            metadata: metadata,
+           startup_context: diagnostic_context,
            approval_policy: session_policies.approval_policy,
+           approvals_reviewer: session_policies.approvals_reviewer,
            auto_approve_requests: session_policies.approval_policy == "never",
            thread_sandbox: session_policies.thread_sandbox,
            turn_sandbox_policy: session_policies.turn_sandbox_policy,
@@ -80,7 +94,7 @@ defmodule SymphonyElixir.Codex.AppServer do
           thread_id: thread_id,
           workspace: workspace,
           dynamic_tool_binding: dynamic_tool_binding
-        },
+        } = session,
         prompt,
         issue,
         opts \\ []
@@ -99,7 +113,13 @@ defmodule SymphonyElixir.Codex.AppServer do
            issue,
            workspace,
            approval_policy,
-           turn_sandbox_policy
+           turn_sandbox_policy,
+           Map.get(session, :approvals_reviewer),
+           Map.get(
+             session,
+             :startup_context,
+             StartupDiagnostics.context(issue, Keyword.get(opts, :attempt))
+           )
          ) do
       {:ok, turn_id} ->
         session_id = "#{thread_id}-#{turn_id}"
@@ -118,7 +138,9 @@ defmodule SymphonyElixir.Codex.AppServer do
 
         case await_turn_completion(port, on_message, tool_executor, auto_approve_requests) do
           {:ok, result} ->
-            Logger.info("Codex session completed for #{issue_context(issue)} session_id=#{session_id}")
+            Logger.info(
+              "Codex session completed for #{issue_context(issue)} session_id=#{session_id}"
+            )
 
             {:ok,
              %{
@@ -129,7 +151,9 @@ defmodule SymphonyElixir.Codex.AppServer do
              }}
 
           {:error, reason} ->
-            Logger.warning("Codex session ended with error for #{issue_context(issue)} session_id=#{session_id}: #{inspect(reason)}")
+            Logger.warning(
+              "Codex session ended with error for #{issue_context(issue)} session_id=#{session_id}: #{inspect(reason)}"
+            )
 
             emit_message(
               on_message,
@@ -145,7 +169,10 @@ defmodule SymphonyElixir.Codex.AppServer do
         end
 
       {:error, reason} ->
-        Logger.error("Codex session failed for #{issue_context(issue)}: #{inspect(reason)}")
+        Logger.error(
+          "Codex session failed for #{issue_context(issue)}: #{inspect(StartupDiagnostics.result({:error, reason}))}"
+        )
+
         emit_message(on_message, :startup_failed, %{reason: reason}, metadata)
         {:error, reason}
     end
@@ -205,7 +232,7 @@ defmodule SymphonyElixir.Codex.AppServer do
       {:error, :bash_not_found}
     else
       port =
-        Port.open(
+        SymphonyElixir.JobLifecycle.open_port(
           {:spawn_executable, String.to_charlist(executable)},
           [
             :binary,
@@ -281,7 +308,7 @@ defmodule SymphonyElixir.Codex.AppServer do
     end
   end
 
-  defp send_initialize(port) do
+  defp send_initialize(port, diagnostic_context) do
     payload = %{
       "method" => "initialize",
       "id" => @initialize_id,
@@ -297,9 +324,16 @@ defmodule SymphonyElixir.Codex.AppServer do
       }
     }
 
-    send_message(port, payload)
+    send_startup_message(port, payload, :initialize, diagnostic_context)
 
-    with {:ok, _} <- await_response(port, @initialize_id) do
+    with {:ok, _} <-
+           await_startup_response(
+             port,
+             @initialize_id,
+             :initialize,
+             diagnostic_context,
+             payload["params"]
+           ) do
       send_message(port, %{"method" => "initialized", "params" => %{}})
       :ok
     end
@@ -313,10 +347,22 @@ defmodule SymphonyElixir.Codex.AppServer do
     Config.codex_runtime_settings(workspace, remote: true)
   end
 
-  defp do_start_session(port, workspace, session_policies, dynamic_tool_binding) do
-    case send_initialize(port) do
+  defp do_start_session(
+         port,
+         workspace,
+         session_policies,
+         dynamic_tool_binding,
+         diagnostic_context
+       ) do
+    case send_initialize(port, diagnostic_context) do
       :ok ->
-        case start_thread(port, workspace, session_policies, dynamic_tool_binding) do
+        case start_thread(
+               port,
+               workspace,
+               session_policies,
+               dynamic_tool_binding,
+               diagnostic_context
+             ) do
           {:error, reason} -> {:error, {:startup_stage, :thread_start, reason}}
           result -> result
         end
@@ -329,21 +375,33 @@ defmodule SymphonyElixir.Codex.AppServer do
   defp start_thread(
          port,
          workspace,
-         %{approval_policy: approval_policy, thread_sandbox: thread_sandbox},
-         dynamic_tool_binding
+         %{approval_policy: approval_policy, thread_sandbox: thread_sandbox} = session_policies,
+         dynamic_tool_binding,
+         diagnostic_context
        ) do
-    send_message(port, %{
+    payload = %{
       "method" => "thread/start",
       "id" => @thread_start_id,
-      "params" => %{
-        "approvalPolicy" => approval_policy,
-        "sandbox" => thread_sandbox,
-        "cwd" => workspace,
-        "dynamicTools" => dynamic_tool_binding.tool_specs
-      }
-    })
+      "params" =>
+        %{
+          "approvalPolicy" => approval_policy,
+          "sandbox" => thread_sandbox,
+          "cwd" => workspace,
+          "dynamicTools" => dynamic_tool_binding.tool_specs,
+          "config" => selected_sdk_config()
+        }
+        |> maybe_put_approvals_reviewer(Map.get(session_policies, :approvals_reviewer))
+    }
 
-    case await_response(port, @thread_start_id) do
+    send_startup_message(port, payload, :thread_start, diagnostic_context)
+
+    case await_startup_response(
+           port,
+           @thread_start_id,
+           :thread_start,
+           diagnostic_context,
+           payload["params"]
+         ) do
       {:ok, %{"thread" => thread_payload}} ->
         case thread_payload do
           %{"id" => thread_id} -> {:ok, thread_id}
@@ -355,43 +413,87 @@ defmodule SymphonyElixir.Codex.AppServer do
     end
   end
 
-  defp start_turn(port, thread_id, prompt, issue, workspace, approval_policy, turn_sandbox_policy) do
-    with {:ok, _} <- set_thread_name(port, thread_id, issue) do
-      send_message(port, %{
+  defp selected_sdk_config do
+    if SymphonyElixir.JobLifecycle.context() do
+      disabled = ~w(basic-memory cloudflare cloudflare-api code-review codex_app context7 cua_repl h5i mempalace netlify node_repl weave)
+      config = Map.new(disabled, fn name -> {"mcp_servers." <> name <> ".enabled", false} end)
+      Map.put(config, "mcp_servers.codex_apps.enabled_tools",
+        ["linear.get_issue", "linear.list_comments", "github.get_pr_info", "github.fetch_pr_patch"])
+    else
+      %{}
+    end
+  end
+
+  defp start_turn(
+         port,
+         thread_id,
+         prompt,
+         issue,
+         workspace,
+         approval_policy,
+         turn_sandbox_policy,
+         approvals_reviewer,
+         diagnostic_context
+       ) do
+    with {:ok, _} <- set_thread_name(port, thread_id, issue, diagnostic_context) do
+      payload = %{
         "method" => "turn/start",
         "id" => @turn_start_id,
-        "params" => %{
-          "threadId" => thread_id,
-          "input" => [
-            %{
-              "type" => "text",
-              "text" => prompt
-            }
-          ],
-          "cwd" => workspace,
-          "approvalPolicy" => approval_policy,
-          "sandboxPolicy" => turn_sandbox_policy
-        }
-      })
+        "params" =>
+          %{
+            "threadId" => thread_id,
+            "input" => [
+              %{
+                "type" => "text",
+                "text" => prompt
+              }
+            ],
+            "cwd" => workspace,
+            "approvalPolicy" => approval_policy,
+            "sandboxPolicy" => turn_sandbox_policy
+          }
+          |> maybe_put_approvals_reviewer(approvals_reviewer)
+      }
 
-      case await_response(port, @turn_start_id) do
+      send_startup_message(port, payload, :turn_start, diagnostic_context)
+
+      case await_startup_response(
+             port,
+             @turn_start_id,
+             :turn_start,
+             diagnostic_context,
+             payload["params"]
+           ) do
         {:ok, %{"turn" => %{"id" => turn_id}}} -> {:ok, turn_id}
         other -> other
       end
     end
   end
 
-  defp set_thread_name(port, thread_id, issue) do
-    send_message(port, %{
+  defp maybe_put_approvals_reviewer(params, nil), do: params
+
+  defp maybe_put_approvals_reviewer(params, reviewer),
+    do: Map.put(params, "approvalsReviewer", reviewer)
+
+  defp set_thread_name(port, thread_id, issue, diagnostic_context) do
+    payload = %{
       "method" => "thread/name/set",
       "id" => @thread_name_set_id,
       "params" => %{
         "threadId" => thread_id,
         "name" => SymphonyElixir.PromptBuilder.session_title(issue)
       }
-    })
+    }
 
-    await_response(port, @thread_name_set_id)
+    send_startup_message(port, payload, :name_set, diagnostic_context)
+
+    await_startup_response(
+      port,
+      @thread_name_set_id,
+      :name_set,
+      diagnostic_context,
+      payload["params"]
+    )
   end
 
   defp await_turn_completion(port, on_message, tool_executor, auto_approve_requests) do
@@ -643,7 +745,9 @@ defmodule SymphonyElixir.Codex.AppServer do
 
     result =
       tool_name
-      |> tool_executor.(arguments)
+      |> then(fn tool ->
+        SymphonyElixir.JobLifecycle.remote_call(tool, arguments, fn -> tool_executor.(tool, arguments) end)
+      end)
       |> normalize_dynamic_tool_result()
 
     send_message(port, %{
@@ -940,8 +1044,18 @@ defmodule SymphonyElixir.Codex.AppServer do
       String.starts_with?(normalized_label, "allow")
   end
 
-  defp await_response(port, request_id) do
-    with_timeout_response(port, request_id, Config.settings!().codex.read_timeout_ms, "")
+  defp send_startup_message(port, payload, stage, context) do
+    StartupDiagnostics.observe(stage, :send, context, port, payload["params"], nil, fn ->
+      send_message(port, payload)
+    end)
+  end
+
+  defp await_startup_response(port, request_id, stage, context, params) do
+    timeout_ms = Config.settings!().codex.read_timeout_ms
+
+    StartupDiagnostics.observe(stage, :response, context, port, params, timeout_ms, fn ->
+      with_timeout_response(port, request_id, timeout_ms, "")
+    end)
   end
 
   defp with_timeout_response(port, request_id, timeout_ms, pending_line) do
@@ -974,12 +1088,12 @@ defmodule SymphonyElixir.Codex.AppServer do
       {:ok, %{"id" => ^request_id} = response_payload} ->
         {:error, {:response_error, response_payload}}
 
-      {:ok, %{} = other} ->
-        Logger.debug("Ignoring message while waiting for response: #{inspect(other)}")
+      {:ok, %{} = _other} ->
+        Logger.debug("Ignoring message while waiting for startup response")
         with_timeout_response(port, request_id, timeout_ms, "")
 
       {:error, _} ->
-        log_non_json_stream_line(payload, "response stream")
+        Logger.debug("Ignoring non-JSON line while waiting for startup response")
         with_timeout_response(port, request_id, timeout_ms, "")
     end
   end
@@ -1122,4 +1236,222 @@ defmodule SymphonyElixir.Codex.AppServer do
   end
 
   defp needs_input_field?(_payload), do: false
+
+
+  @doc "Receive a verdict from the actual independent worker's completed SDK turn."
+  @spec authenticated_review(map(), map(), map()) :: {:ok, map()} | {:hold, term()}
+  def authenticated_review(session, turn_session, record) do
+    context = SymphonyElixir.JobLifecycle.context()
+    config = context.binding.config
+    expected_command = config.native_review_command
+    with true <- context.issue_id == "73eaf815-7a67-4d60-8ebf-5b6545f75d16",
+         {:connected, owner} <- Port.info(session.port, :connected),
+         true <- owner == self(),
+         {:ok, %{"thread" => thread}, request_id} <- provider_rpc_observed(session, "thread/read",
+           %{"threadId" => session.thread_id, "includeTurns" => true}),
+         true <- thread["id"] == session.thread_id,
+         %{"status" => "completed", "items" => items} = turn <-
+           Enum.find(thread["turns"], &(&1["id"] == turn_session.turn_id)),
+         true <- is_list(items),
+         command when is_map(command) <- Enum.find(items, fn item ->
+           item["type"] == "commandExecution" && item["exitCode"] == 0 &&
+             item["status"] == "completed" &&
+             item["command"] in [expected_command, "/bin/bash -lc '" <> expected_command <> "'",
+                                "/usr/bin/bash -lc '" <> expected_command <> "'"]
+         end),
+         true <- is_binary(command["aggregatedOutput"]) &&
+                 String.contains?(command["aggregatedOutput"], "ACTUAL_FROZEN_NATIVE_REVIEW_PASS"),
+         %{"text" => text} <- Enum.find(Enum.reverse(items), &(&1["type"] == "agentMessage")),
+         {:ok, verdict} <- Jason.decode(String.trim(text)),
+         true <- verdict["verdict"] == "PASS" &&
+                 verdict["candidate_sha256"] == record["candidate_sha256"] do
+      evidence = %{"thread_id" => session.thread_id, "turn_id" => turn["id"],
+        "request_id" => request_id, "command_id" => command["id"],
+        "command_output_sha256" => canonical_digest(command["aggregatedOutput"]),
+        "candidate_sha256" => record["candidate_sha256"], "head_sha" => record["candidate"]["head_sha"]}
+      review = %{"candidate_sha256" => record["candidate_sha256"],
+        "reviewer" => "CIX-142:" <> session.thread_id, "verdict" => "PASS",
+        "evidence_revision" => record["candidate"]["head_sha"],
+        "review_receipt_sha256" => canonical_digest(evidence), "received" => true}
+      {:ok, %{owner: owner, port: session.port, thread_id: session.thread_id,
+        turn_id: turn_session.turn_id, generation: context.generation,
+        review: review, evidence: evidence}}
+    else
+      why -> {:hold, {:actual_independent_sdk_review_unconfirmed, why}}
+    end
+  rescue
+    _ -> {:hold, :actual_independent_sdk_review_unreadable}
+  end
+
+  defp canonical_digest(value), do: :crypto.hash(:sha256, Jason.encode!(value)) |> Base.encode16(case: :lower)
+
+  @doc "Bind the existing authenticated GitHub MCP route on this owned worker session."
+  def bind_github_provider(session, server, operations \\ [:get_pr_info, :merge_pull_request])
+  def bind_github_provider(%{port: port, thread_id: thread_id} = session, server, operations)
+      when is_port(port) and is_binary(thread_id) and is_binary(server) and server != "" do
+    with {:ok, %{"apps" => apps}} <-
+           provider_rpc(session, "app/installed", %{"threadId" => thread_id}),
+         true <- Enum.any?(apps, &(&1["id"] == "connector_76869538009648d5b282a4bb21c3d157" &&
+                                    &1["enabled"] == true && &1["callable"] == true)),
+         {:ok, %{"data" => [catalog], "nextCursor" => nil}} <-
+           provider_rpc(session, "mcpServerStatus/list",
+             %{"threadId" => thread_id, "serverName" => server,
+               "detail" => "toolsAndAuthOnly", "limit" => 1}),
+         true <- catalog["name"] == server && is_nil(catalog["toolsError"]),
+         tools when is_map(tools) <- catalog["tools"],
+         {:ok, selected} <- select_github_tools(tools, operations) do
+      {:ok, %{session: session, server: server, tools: selected}}
+    else
+      why -> {:hold, {:existing_github_route_unbound, why}}
+    end
+  end
+
+  def bind_github_provider(_, _, _), do: {:hold, :owned_provider_session_unbound}
+
+  @doc "Execute only a tool discovered on the existing bound GitHub route."
+  def github_provider_call(%{session: session, server: server, tools: tools}, operation, arguments)
+      when operation in [:get_pr_info, :merge_pull_request] and is_map(arguments) do
+    with tool when is_binary(tool) <- tools[operation],
+         true <- arguments["repository_full_name"] == "cix-project/cix-operations",
+         number when is_integer(number) and number > 0 <- arguments["pr_number"],
+         :ok <- validate_provider_operation(operation, arguments) do
+      SymphonyElixir.JobLifecycle.remote_call(tool, arguments, fn ->
+        case provider_rpc_observed(session, "mcpServer/tool/call",
+               %{"server" => server, "threadId" => session.thread_id,
+                 "tool" => tool, "arguments" => arguments}) do
+          {:ok, response, request_id} ->
+            result = %{"success" => response["isError"] != true, "provider_result" => response}
+            case SymphonyElixir.JobLifecycle.provider_observation(tool, request_id, result, session.port, session.thread_id) do
+              :ok -> result
+              why -> %{"success" => false, "provider_outcome" => "UNKNOWN", "reason" => inspect(why)}
+            end
+          {:error, why, request_id} when operation == :merge_pull_request ->
+            readback_after_unknown_merge(session, server, tools, tool, request_id, arguments, why)
+          {:error, why, _request_id} ->
+            %{"success" => false, "provider_outcome" => "UNKNOWN", "reason" => inspect(why)}
+        end
+      end)
+    else
+      why -> {:hold, {:provider_operation_unbound, why}}
+    end
+  end
+
+  def github_provider_call(_, _, _), do: {:hold, :provider_operation_not_selected}
+
+  defp validate_provider_operation(:get_pr_info, arguments) do
+    if (Map.keys(arguments) |> Enum.sort()) == ["pr_number", "repository_full_name"],
+      do: :ok, else: {:error, :unexpected_read_parameters}
+  end
+
+  defp validate_provider_operation(:merge_pull_request, arguments) do
+    if arguments["merge_method"] == "merge" &&
+         Regex.match?(~r/\A[0-9a-f]{40}\z/, arguments["expected_head_sha"] || "") &&
+         (Map.keys(arguments) |> Enum.sort()) ==
+           ["expected_head_sha", "merge_method", "pr_number", "repository_full_name"],
+      do: :ok, else: {:error, :normal_expected_head_merge_required}
+  end
+
+  defp select_github_tools(tools, operations) do
+    Enum.reduce_while(operations, {:ok, %{}}, fn operation, {:ok, found} ->
+      suffix = "github." <> Atom.to_string(operation)
+      matches =
+        Enum.filter(tools, fn {name, definition} ->
+          is_binary(name) && name == suffix &&
+            is_map(definition["inputSchema"]) &&
+            definition["inputSchema"]["properties"]["repository_full_name"] != nil &&
+            definition["inputSchema"]["properties"]["pr_number"] != nil
+        end)
+      case matches do
+        [{name, _}] -> {:cont, {:ok, Map.put(found, operation, name)}}
+        _ -> {:halt, {:hold, {:github_tool_not_uniquely_discovered, operation}}}
+      end
+    end)
+  end
+
+  @doc "Finite RPC on the already-owned app-server port; never creates another agent."
+  def provider_rpc(%{port: port}, method, params)
+      when is_port(port) and method in ["app/installed", "mcpServerStatus/list", "mcpServer/tool/call", "thread/read"] do
+    case provider_rpc_observed(%{port: port}, method, params) do
+      {:ok, result, _id} -> {:ok, result}
+      {:error, why, _id} -> {:error, why}
+    end
+  end
+
+  @spec provider_receiving(map(), map()) :: {:ok, map()} | {:error, term()}
+  def provider_receiving(launch, result), do: SymphonyElixir.JobLifecycle.provider_receiving(launch, result)
+
+  defp provider_rpc_observed(%{port: port}, method, params) do
+    id = "cix-provider-" <> Integer.to_string(System.unique_integer([:positive]))
+    timeout = min(30_000, Config.settings!().codex.read_timeout_ms)
+    send_message(port, %{"id" => id, "method" => method, "params" => params})
+    case provider_response(port, id, System.monotonic_time(:millisecond) + timeout, "") do
+      {:ok, result} -> {:ok, result, id}
+      {:error, why} -> {:error, why, id}
+    end
+  end
+
+  defp readback_after_unknown_merge(session, server, tools, original_tool, original_request, arguments, original_reason) do
+    read = %{"repository_full_name" => arguments["repository_full_name"], "pr_number" => arguments["pr_number"]}
+    with {:ok, response, readback_id} <- provider_rpc_observed(session, "mcpServer/tool/call",
+           %{"server" => server, "threadId" => session.thread_id,
+             "tool" => tools[:get_pr_info], "arguments" => read}),
+         {:ok, observed} <- provider_data(response),
+         true <- observed["head_sha"] == arguments["expected_head_sha"] &&
+                 observed["merged"] == true && observed["state"] == "closed",
+         true <- Regex.match?(~r/\A[0-9a-f]{40}\z/, observed["merge_commit_sha"] || ""),
+         result <- %{"success" => true, "provider_outcome" => "RESOLVED_READBACK",
+                     "provider_result" => response},
+         :ok <- SymphonyElixir.JobLifecycle.provider_observation(original_tool, original_request, result,
+                   session.port, session.thread_id,
+                   %{"receiving_kind" => "authoritative_readback", "readback_request_id" => readback_id,
+                     "readback_receiving_sha256" => :crypto.hash(:sha256, Jason.encode!(observed)) |> Base.encode16(case: :lower)}) do
+      result
+    else
+      why -> %{"success" => false, "provider_outcome" => "UNKNOWN",
+               "reason" => inspect({original_reason, why})}
+    end
+  end
+
+  @doc "Decode the actual connected provider response; no inferred fields."
+  @spec provider_data(map()) :: {:ok, map()} | {:error, term()}
+  def provider_data(%{"structuredContent" => data}) when is_map(data), do: {:ok, data}
+  def provider_data(%{"content" => content}) when is_list(content) do
+    case Enum.find(content, &(is_map(&1) && &1["type"] == "text" && is_binary(&1["text"]))) do
+      %{"text" => text} ->
+        case Jason.decode(text) do
+          {:ok, data} when is_map(data) -> {:ok, data}
+          _ -> {:error, :provider_response_not_structured}
+        end
+      _ -> {:error, :provider_response_not_structured}
+    end
+  end
+  def provider_data(_), do: {:error, :provider_response_not_structured}
+
+  defp provider_response(port, id, deadline, pending) do
+    remaining = deadline - System.monotonic_time(:millisecond)
+    if remaining <= 0 do
+      {:error, :provider_rpc_deadline}
+    else
+      receive do
+        {^port, {:data, {:noeol, bytes}}} ->
+          next = pending <> to_string(bytes)
+          if byte_size(next) <= 8_388_608,
+            do: provider_response(port, id, deadline, next),
+            else: {:error, :provider_rpc_frame_limit}
+        {^port, {:data, {:eol, bytes}}} ->
+          case Jason.decode(pending <> to_string(bytes)) do
+            {:ok, %{"id" => ^id, "result" => result}} -> {:ok, result}
+            {:ok, %{"id" => ^id, "error" => error}} -> {:error, {:provider_rpc_error, error}}
+            {:ok, %{"id" => request_id, "method" => method}} ->
+              # A new approval/elicitation is a real pending requirement, not permission to bypass it.
+              {:error, {:provider_rpc_requires_client_response, method, request_id}}
+            _ -> provider_response(port, id, deadline, "")
+          end
+        {^port, {:exit_status, status}} -> {:error, {:provider_port_exit, status}}
+      after
+        remaining -> {:error, :provider_rpc_deadline}
+      end
+    end
+  end
+
 end

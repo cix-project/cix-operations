@@ -8,6 +8,7 @@ defmodule SymphonyElixir.Orchestrator do
   import Bitwise, only: [<<<: 2]
 
   alias SymphonyElixir.{
+    AdmissionPolicy,
     AgentRunner,
     Config,
     FailureIsolation,
@@ -43,6 +44,7 @@ defmodule SymphonyElixir.Orchestrator do
       :tick_token,
       task_supervisor: SymphonyElixir.TaskSupervisor,
       running: %{},
+      completion_held: %{},
       completed: MapSet.new(),
       claimed: MapSet.new(),
       blocked: %{},
@@ -50,6 +52,169 @@ defmodule SymphonyElixir.Orchestrator do
       codex_totals: nil,
       codex_rate_limits: nil
     ]
+  end
+
+
+  @doc "Actual current owner metadata for the existing completion journal."
+  def completion_owner_metadata(issue_id, generation) do
+    GenServer.call(__MODULE__, {:completion_owner_metadata, issue_id, generation}, 5_000)
+  end
+
+  @impl true
+  def handle_call({:completion_owner_metadata, issue_id, generation}, _from, state) do
+    entry = Map.get(state.running, issue_id) || Map.get(state.completion_held, issue_id) || Map.get(state.blocked, issue_id)
+    reply = owner_metadata_from_state(state, issue_id, generation, entry)
+    {:reply, reply, state}
+  end
+
+  defp owner_metadata_from_state(state, issue_id, generation, entry) do
+    with true <- MapSet.member?(state.claimed, issue_id),
+         %{job_context: %{generation: ^generation, binding: binding}} <- entry,
+         plan when is_map(plan) <- binding.plan,
+         true <- plan["issue_id"] == issue_id && plan["generation"] == generation,
+         {:ok, boot} <- File.read("/proc/sys/kernel/random/boot_id"),
+         boot <- String.trim(boot),
+         true <- boot == binding.config.boot_id,
+         expires when is_integer(expires) <- plan["expires_epoch_ms"],
+         now <- System.system_time(:millisecond),
+         true <- now < expires,
+         true <- Enum.all?(~w(claim_id actor_id allocation_id phase_id),
+                   &(is_binary(plan[&1]) && plan[&1] != "")),
+         true <- owner_resource_controls_current?(binding, plan) do
+      {:ok, %{"claim_id" => plan["claim_id"], "generation" => generation,
+        "boot_id" => boot, "actor_id" => plan["actor_id"],
+        "phase_id" => plan["phase_id"], "allocation_id" => plan["allocation_id"],
+        "exclusive_writer" => true, "phase_current" => true, "resource_current" => true,
+        "observed_unix_ms" => now, "expires_epoch_ms" => expires}}
+    else
+      _ -> {:hold, :actual_owner_claim_phase_resource_unconfirmed}
+    end
+  rescue
+    _ -> {:hold, :actual_owner_metadata_unreadable}
+  end
+
+  defp owner_resource_controls_current?(%{config: %{backend: SymphonyElixir.ExistingLauncherBackend}} = binding, plan) do
+    SymphonyElixir.ExistingLauncherBackend.resource_current?(binding, plan)
+  end
+
+  defp owner_resource_controls_current?(binding, plan) do
+    Enum.all?([{"cpu.max", "cpu_max"}, {"memory.max", "memory_max"},
+               {"memory.swap.max", "swap_max"}, {"pids.max", "pids_max"}],
+      fn {file, key} ->
+        case File.read(Path.join(binding.leaf, file)) do
+          {:ok, bytes} -> String.trim(bytes) == plan[key]
+          _ -> false
+        end
+      end)
+  end
+
+
+
+  @spec completion_review_input(String.t()) :: {:ok, map()} | {:hold, term()}
+  def completion_review_input(generation), do: GenServer.call(__MODULE__, {:completion_review_input, generation}, 10_000)
+
+  @spec receive_native_review(map(), map()) :: :ok | {:hold, term()}
+  def receive_native_review(auth, current), do: GenServer.call(__MODULE__, {:receive_native_review, auth, current}, 15_000)
+
+  def handle_call({:completion_review_input, generation}, {owner, _}, state) do
+    with %{pid: ^owner, job_context: %{generation: ^generation}} <-
+           state.running["73eaf815-7a67-4d60-8ebf-5b6545f75d16"],
+         %{completion_received: key, owner_services: services} = producer <-
+           state.completion_held["32f25387-085c-43f2-99ad-dba4ff28692c"],
+         true <- is_binary(key),
+         journal <- current_completion_journal(state, producer, services),
+         {:ok, record, _digest} <- SymphonyElixir.ReceivingSnapshot.OwnerJournal.current_record(journal) do
+      {:reply, {:ok, record}, state}
+    else
+      _ -> {:reply, {:hold, :actual_independent_review_input_not_bound}, state}
+    end
+  end
+
+  def handle_call({:receive_native_review, auth, current}, {owner, _}, state) do
+    result =
+      with %{pid: ^owner, job_context: %{generation: generation} = review_context} = reviewer <-
+             state.running["73eaf815-7a67-4d60-8ebf-5b6545f75d16"],
+           true <- auth.owner == owner && auth.generation == generation,
+           true <- SymphonyElixir.JobLifecycle.registered_sdk_port?(review_context, auth.port, owner),
+           true <- String.starts_with?(reviewer.session_id || "", auth.thread_id <> "-"),
+           true <- auth.review["reviewer"] == "CIX-142:" <> auth.thread_id,
+           %{owner_services: services} = producer <-
+             state.completion_held["32f25387-085c-43f2-99ad-dba4ff28692c"],
+           journal <- current_completion_journal(state, producer, services),
+           {:ok, previous, previous_digest} <- SymphonyElixir.ReceivingSnapshot.OwnerJournal.current_record(journal),
+           {:ok, template} <- SymphonyElixir.ExistingLauncherPlan.current_template(producer.job_context.binding.config, producer.issue),
+           current <- Map.put(current, "criterion_sha256", template["frozen_receiver_binding"]["criterion_sha256"]),
+           gate <- %{"kind" => "review", "verified" => true,
+             "record_sha256" => SymphonyElixir.ReceivingSnapshot.OwnerJournal.canonical_digest(previous),
+             "review_sha256" => SymphonyElixir.ReceivingSnapshot.OwnerJournal.canonical_digest(auth.review),
+             "current_sha256" => SymphonyElixir.ReceivingSnapshot.OwnerJournal.canonical_digest(current)},
+           {:ok, accepted} <- SymphonyElixir.ReviewLifecycle.bind_review(previous, auth.review, current, gate),
+           true <- SymphonyElixir.ReceivingSnapshot.OwnerJournal.compare_and_retain(journal, previous_digest, accepted) do
+        {:accepted, accepted}
+      else
+        {:hold, why, retained, expected} when is_map(retained) ->
+          producer = state.completion_held["32f25387-085c-43f2-99ad-dba4ff28692c"]
+          journal = current_completion_journal(state, producer, producer.owner_services)
+          case SymphonyElixir.ReceivingSnapshot.OwnerJournal.compare_and_retain(journal, expected, retained) do
+            true -> {:hold, {:review_invalidated_and_retained, why}}
+            _ -> {:hold, :review_invalidation_receiving_unknown}
+          end
+        why -> {:hold, {:actual_review_or_cas_not_received, why}}
+      end
+    case result do
+      {:accepted, accepted} ->
+        entry = Map.put(state.running["73eaf815-7a67-4d60-8ebf-5b6545f75d16"], :accepted_review, accepted)
+        {:reply, :ok, put_in(state.running["73eaf815-7a67-4d60-8ebf-5b6545f75d16"], entry)}
+      hold -> {:reply, hold, state}
+    end
+  end
+
+  defp current_completion_journal(state, producer, services) do
+    %{services.owner_journal | owner_getter: fn ->
+      owner_metadata_from_state(state, producer.issue.id, producer.job_context.generation, producer)
+    end}
+  end
+
+  defp collect_selected_producer(%{issue: %{id: "32f25387-085c-43f2-99ad-dba4ff28692c"},
+                                   job_context: context} = entry) do
+    with :ok <- SymphonyElixir.JobLifecycle.close(context),
+         {:ok, proof} <- SymphonyElixir.JobLifecycle.collect(context) do
+      Map.put(entry, :completion_proof, proof)
+    else
+      why -> Map.put(entry, :completion_stop_error, why)
+    end
+  end
+  defp collect_selected_producer(entry), do: entry
+
+
+  @doc "Resolve a job plan from the actual current manager reservation and owner PID."
+  @spec native_job_plan(String.t(), String.t(), pid()) :: {:ok, map()} | {:error, term()}
+  def native_job_plan(issue_id, generation, owner) do
+    GenServer.call(__MODULE__, {:native_job_plan, issue_id, generation, owner}, 5_000)
+  end
+
+  def handle_call({:native_job_plan, issue_id, generation, owner}, _from, state) do
+    reply =
+      with true <- MapSet.member?(state.claimed, issue_id),
+           %{pid: ^owner, native_claim_id: claim, issue: issue} <- state.running[issue_id],
+           true <- is_pid(owner) && Process.alive?(owner),
+           true <- is_binary(generation) && Regex.match?(~r/\A[0-9a-f]{32}\z/, generation),
+           config when is_map(config) <- Application.get_env(:symphony_elixir, :native_job_backend),
+           {:ok, template} <- SymphonyElixir.ExistingLauncherPlan.current_template(config, issue),
+           plan <- template
+             |> Map.put("issue_id", issue_id)
+             |> Map.put("generation", generation)
+             |> Map.put("claim_id", claim)
+             |> Map.put("actor_id", issue.identifier <> ":" <> inspect(owner)),
+           frozen <- if(issue_id == "32f25387-085c-43f2-99ad-dba4ff28692c",
+           do: Map.put(plan["frozen_receiver_binding"], "producer_generation", generation),
+           else: get_in(state.completion_held, ["32f25387-085c-43f2-99ad-dba4ff28692c", :job_context, :frozen_receiver_binding])),
+           {:ok, frozen} <- SymphonyElixir.ReceiverInputBinding.prepare(frozen) do
+        {:ok, Map.put(plan, "frozen_receiver_binding", frozen)}
+      else
+        why -> {:error, {:actual_manager_plan_unconfirmed, why}}
+      end
+    {:reply, reply, state}
   end
 
   @doc false
@@ -166,6 +331,7 @@ defmodule SymphonyElixir.Orchestrator do
           running_entry
           |> maybe_put_runtime_value(:worker_host, runtime_info[:worker_host])
           |> maybe_put_runtime_value(:workspace_path, runtime_info[:workspace_path])
+          |> maybe_put_runtime_value(:job_context, runtime_info[:job_context])
 
         notify_dashboard()
         {:noreply, %{state | running: Map.put(running, issue_id, updated_running_entry)}}
@@ -233,21 +399,75 @@ defmodule SymphonyElixir.Orchestrator do
     {:noreply, state}
   end
 
+
+  defp handle_agent_down(:normal, state, "73eaf815-7a67-4d60-8ebf-5b6545f75d16" = issue_id,
+                         %{accepted_review: accepted, job_context: context} = entry, _session) do
+    with %{owner_services: services, completion_record: completion_record} = producer <-
+           state.completion_held["32f25387-085c-43f2-99ad-dba4ff28692c"],
+         :ok <- SymphonyElixir.JobLifecycle.close(context),
+         {:ok, local} <- SymphonyElixir.JobLifecycle.collect(context),
+         proof <- local |> Map.put("task_down", true) |> Map.put("claim_id", context.binding.plan["claim_id"]),
+         journal <- current_completion_journal(state, producer, services),
+         {:ok, current, digest} <- SymphonyElixir.ReceivingSnapshot.OwnerJournal.current_record(journal),
+         true <- current == accepted,
+         receiver <- completion_record["intent"]["receiver_binding"],
+         {:received, comment_id} <- SymphonyElixir.LinearCompletionProvider.receive_review_result(
+           context.frozen_receiver_binding["directory"], current, proof, receiver),
+         event <- %{"kind" => "actual_independent_review_result_received", "comment_id" => comment_id,
+                    "review_stop" => proof, "review_receipt_sha256" => current["review"]["review_receipt_sha256"]},
+         received <- Map.update!(current, "history", &(&1 ++ [event])),
+         true <- SymphonyElixir.ReceivingSnapshot.OwnerJournal.compare_and_retain(journal, digest, received) do
+      held = Map.put(producer, :native_review_result_received, event)
+      state = %{state | completion_held: Map.put(state.completion_held, producer.issue.id, held)}
+      # The native result is now durable. Retain an integration handoff instead
+      # of automatically creating another executor while the source PR is open.
+      state
+      |> block_issue_from_entry(producer.issue.id, held, "native review received; source integration handoff")
+      |> block_issue_from_entry(issue_id, entry, "native review received; source integration handoff")
+    else
+      why -> block_issue_from_entry(state, issue_id, entry, "native review STOP/result held: #{inspect(why)}")
+    end
+  end
+
   defp handle_agent_down(:normal, state, issue_id, running_entry, session_id) do
     if input_required_blocker?(running_entry) do
       block_input_required_agent_down(state, issue_id, running_entry, session_id, :normal)
     else
       case persist_attempt_outcome(running_entry, :normal, false) do
         {:ok, _issue} ->
-          state
-          |> complete_issue(issue_id)
-          |> schedule_issue_retry(issue_id, 1, %{
-            identifier: running_entry.identifier,
-            issue_url: running_entry.issue.url,
-            delay_type: :continuation,
-            worker_host: Map.get(running_entry, :worker_host),
-            workspace_path: Map.get(running_entry, :workspace_path)
-          })
+          running_entry = collect_selected_producer(running_entry)
+          owner_state = %{state | completion_held: Map.put(state.completion_held, issue_id, running_entry)}
+          owner_getter = fn ->
+            owner_metadata_from_state(owner_state, issue_id, running_entry[:job_context][:generation], running_entry)
+          end
+          {handoff, bound_services} =
+            case SymphonyElixir.CompletionHandoff.bind_owner(running_entry, state.claimed, owner_getter) do
+              :not_selected -> {:not_selected, nil}
+              {:ok, services} ->
+                {SymphonyElixir.CompletionHandoff.after_down(issue_id, running_entry, state.claimed, services), services}
+              {:hold, _} = hold -> {hold, nil}
+            end
+          case handoff do
+            :not_selected ->
+              state
+              |> complete_issue(issue_id)
+              |> schedule_issue_retry(issue_id, 1, %{
+                identifier: running_entry.identifier,
+                issue_url: running_entry.issue.url,
+                delay_type: :continuation,
+                worker_host: Map.get(running_entry, :worker_host),
+                workspace_path: Map.get(running_entry, :workspace_path)
+              })
+
+            {:received, key, record} ->
+              held = running_entry |> Map.put(:completion_received, key) |> Map.put(:completion_record, record) |> Map.put(:owner_services, bound_services)
+              %{state | completion_held: Map.put(state.completion_held, issue_id, held)}
+            {:hold, why} -> block_issue_from_entry(state, issue_id, running_entry, "completion receiving held: #{inspect(why)}")
+            _ -> block_issue_from_entry(state, issue_id, running_entry, "completion receiving unconfirmed")
+          end
+
+        {:deferred, pending} ->
+          defer_attempt_outcome(state, issue_id, running_entry, pending)
 
         {:error, _} ->
           block_issue_from_entry(
@@ -276,7 +496,12 @@ defmodule SymphonyElixir.Orchestrator do
 
     Logger.warning("Agent task blocked for issue_id=#{issue_id} issue_identifier=#{running_entry.identifier} session_id=#{session_id}: #{error}")
 
-    persist_attempt_outcome(running_entry, :operator_input_required, true)
+    running_entry =
+      case persist_attempt_outcome(running_entry, :operator_input_required, true) do
+        {:deferred, pending} -> Map.put(running_entry, :pending_outcome, pending)
+        _ -> running_entry
+      end
+
     block_issue_from_entry(state, issue_id, running_entry, error)
   end
 
@@ -299,6 +524,9 @@ defmodule SymphonyElixir.Orchestrator do
           workspace_path: Map.get(running_entry, :workspace_path)
         })
 
+      {:deferred, pending} ->
+        defer_attempt_outcome(state, issue_id, running_entry, pending)
+
       {:error, _} ->
         block_issue_from_entry(state, issue_id, running_entry, "durable failure hold")
     end
@@ -318,11 +546,36 @@ defmodule SymphonyElixir.Orchestrator do
         else: FailureIsolation.finish(record, reason, blocked)
       )
 
-    with true <- is_map(next),
-         {:ok, _verified} <- Tracker.persist_failure_record(issue, next, record, binding) do
-      if next["status"] == "blocked", do: {:error, :durable_failure_hold}, else: {:ok, issue}
+    if is_map(next) do
+      pending = %{
+        record: next,
+        expected: record,
+        authority: binding,
+        readback_only: false,
+        reason: reason
+      }
+
+      case Tracker.persist_failure_record(issue, next, record, binding) do
+        {:ok, _verified} ->
+          if next["status"] == "blocked", do: {:error, :durable_failure_hold}, else: {:ok, issue}
+
+        {:error, :linear_rate_limit_backoff} ->
+          {:deferred, pending}
+
+        {:error, {:failure_record_readback_deferred, :linear_rate_limit_backoff}} ->
+          {:deferred, %{pending | readback_only: true}}
+
+        {:error, {:failure_record_prewrite_unconfirmed, _}} ->
+          {:deferred, Map.put(pending, :unconfirmed, true)}
+
+        {:error, {:failure_record_readback_unconfirmed, _}} ->
+          {:deferred, pending |> Map.put(:readback_only, true) |> Map.put(:unconfirmed, true)}
+
+        _ ->
+          {:error, :durable_failure_hold}
+      end
     else
-      _ -> {:error, :durable_failure_hold}
+      {:error, :durable_failure_hold}
     end
   end
 
@@ -337,18 +590,185 @@ defmodule SymphonyElixir.Orchestrator do
       binding ->
         with {:ok, record} <- Tracker.fetch_failure_record(issue, binding),
              {:ok, scoped} <- FailureIsolation.scope(record, issue.id, binding.context),
-             {:ok, next} <- FailureIsolation.begin_attempt(scoped),
-             {:ok, _verified} <- Tracker.persist_failure_record(issue, next, record, binding) do
-          {:ok, %{record: next, authority: binding}}
+             {:ok, next} <- FailureIsolation.begin_attempt(scoped) do
+          case Tracker.persist_failure_record(issue, next, record, binding) do
+            {:ok, _verified} ->
+              {:ok, %{record: next, authority: binding}}
+
+            {:error, :linear_rate_limit_backoff} ->
+              {:deferred, binding}
+
+            {:error, {:failure_record_readback_deferred, :linear_rate_limit_backoff}} ->
+              {:pending_admission,
+               %{
+                 record: next,
+                 expected: record,
+                 authority: binding,
+                 readback_only: true,
+                 reason: :admission
+               }}
+
+            {:error, {:failure_record_readback_unconfirmed, _}} ->
+              {:pending_admission,
+               %{
+                 record: next,
+                 expected: record,
+                 authority: binding,
+                 readback_only: true,
+                 reason: :admission,
+                 unconfirmed: true
+               }}
+
+            _ ->
+              {:error, %{record: next, authority: binding}}
+          end
         else
+          {:error, :linear_rate_limit_backoff} -> {:deferred, binding}
           _ -> {:error, %{authority: binding}}
         end
+    end
+  end
+
+  defp defer_attempt_outcome(state, issue_id, entry, pending, resume \\ :retry) do
+    pending = Map.put(pending, :resume, resume)
+
+    block_issue_from_entry(
+      state,
+      issue_id,
+      Map.put(entry, :pending_outcome, pending),
+      if(Map.get(pending, :unconfirmed, false),
+        do: "durable failure record unconfirmed",
+        else: "tracker outcome persistence deferred"
+      )
+    )
+  end
+
+  defp reconcile_deferred_outcomes(state) do
+    Enum.reduce(state.blocked, state, fn
+      {issue_id, %{pending_outcome: pending, issue: %Issue{} = issue} = entry}, acc
+      when is_map(pending) ->
+        if predecessor_stopped?(Map.get(entry, :predecessor_pid)) do
+          binding =
+            Map.put(pending.authority, :failure_record_readback_only, pending.readback_only)
+
+          case Tracker.persist_failure_record(issue, pending.record, pending.expected, binding) do
+            {:ok, _} ->
+              if pending.reason == :admission do
+                reconcile_deferred_admission(acc, issue, entry, pending)
+              else
+                if pending.record["status"] == "blocked" do
+                  updated = %{
+                    entry
+                    | pending_outcome: nil,
+                      failure_context: %{record: pending.record, authority: pending.authority}
+                  }
+
+                  updated =
+                    if entry.error == "tracker outcome persistence deferred",
+                      do: %{updated | error: "durable failure hold"},
+                      else: updated
+
+                  put_in(acc.blocked[issue_id], updated)
+                else
+                  released = release_issue_claim(acc, issue_id)
+
+                  if Map.get(pending, :resume) == :release do
+                    released
+                  else
+                    released =
+                      if pending.reason == :normal,
+                        do: complete_issue(released, issue_id),
+                        else: released
+
+                    schedule_issue_retry(
+                      released,
+                      issue_id,
+                      if(pending.reason == :normal,
+                        do: 1,
+                        else: next_retry_attempt_from_running(entry)
+                      ),
+                      %{
+                        identifier: entry.identifier,
+                        issue_url: issue.url,
+                        worker_host: Map.get(entry, :worker_host),
+                        workspace_path: Map.get(entry, :workspace_path),
+                        delay_type: if(pending.reason == :normal, do: :continuation, else: :failure)
+                      }
+                    )
+                  end
+                end
+              end
+
+            {:error, :linear_rate_limit_backoff} ->
+              acc
+
+            {:error, {:failure_record_prewrite_unconfirmed, _}} ->
+              # This failed read precedes the callback; preserve send knowledge.
+              acc
+
+            {:error, {:failure_record_readback_deferred, :linear_rate_limit_backoff}} ->
+              put_in(acc.blocked[issue_id].pending_outcome.readback_only, true)
+
+            _ ->
+              # An uncertain issued write remains readback-only; never retry it.
+              updated = put_in(acc.blocked[issue_id].pending_outcome.readback_only, true)
+
+              if entry.error == "tracker outcome persistence deferred",
+                do: put_in(updated.blocked[issue_id].error, "durable failure record unconfirmed"),
+                else: updated
+          end
+        else
+          acc
+        end
+
+      _, acc ->
+        acc
+    end)
+  end
+
+  defp reconcile_deferred_admission(state, issue, entry, pending) do
+    # The exact start event is already verified. Recheck ordinary eligibility
+    # immediately before spawning, without issuing another start mutation.
+    case refresh_issue_for_dispatch(issue) do
+      {:ok, %Issue{} = refreshed} ->
+        released = release_issue_claim(state, issue.id)
+        terminal_states = terminal_state_set()
+
+        dependencies_clear =
+          Enum.all?(refreshed.blocked_by, fn
+            %{state: blocker_state} -> terminal_issue_state?(blocker_state, terminal_states)
+            _ -> false
+          end)
+
+        if admission_allowed?(refreshed) and dependencies_clear and
+             should_dispatch_issue?(refreshed, released, active_state_set(), terminal_states) do
+          case select_worker_host(released, Map.get(entry, :worker_host)) do
+            :no_worker_capacity ->
+              state
+
+            host ->
+              spawn_issue_on_worker_host(
+                released,
+                refreshed,
+                Map.get(entry, :retry_attempt),
+                self(),
+                host,
+                %{record: pending.record, authority: pending.authority}
+              )
+          end
+        else
+          state
+        end
+
+      _ ->
+        state
     end
   end
 
   defp maybe_dispatch(%State{} = state) do
     state =
       state
+      |> reconcile_deferred_outcomes()
       |> reconcile_running_issues()
       |> reconcile_blocked_issues()
 
@@ -563,6 +983,9 @@ defmodule SymphonyElixir.Orchestrator do
 
   defp reconcile_blocked_issue_state(%Issue{} = issue, state, active_states, terminal_states) do
     cond do
+      not is_nil(get_in(state.blocked, [issue.id, :pending_outcome])) ->
+        state
+
       terminal_issue_state?(issue.state, terminal_states) ->
         Logger.info("Blocked issue moved to terminal state: #{issue_context(issue)} state=#{issue.state}; releasing block")
 
@@ -640,7 +1063,8 @@ defmodule SymphonyElixir.Orchestrator do
       |> MapSet.new()
 
     Enum.reduce(requested_issue_ids, state, fn issue_id, state_acc ->
-      if MapSet.member?(visible_issue_ids, issue_id) do
+      if MapSet.member?(visible_issue_ids, issue_id) or
+           not is_nil(get_in(state_acc.blocked, [issue_id, :pending_outcome])) do
         state_acc
       else
         Logger.info("Blocked issue no longer visible during state refresh: issue_id=#{issue_id}; releasing block")
@@ -694,6 +1118,9 @@ defmodule SymphonyElixir.Orchestrator do
             case persist_attempt_outcome(entry, Map.get(entry, :failure_reason, :normal), false) do
               {:ok, _} ->
                 stopped
+
+              {:deferred, pending} ->
+                defer_attempt_outcome(stopped, issue_id, entry, pending, :release)
 
               {:error, _} ->
                 block_issue_from_entry(stopped, issue_id, entry, "durable failure hold")
@@ -798,6 +1225,9 @@ defmodule SymphonyElixir.Orchestrator do
                   issue_url: running_entry.issue.url,
                   error: "stalled without progress"
                 })
+
+              {:deferred, pending} ->
+                defer_attempt_outcome(stopped, issue_id, running_entry, pending)
 
               {:error, _} ->
                 block_issue_from_entry(stopped, issue_id, running_entry, "durable failure hold")
@@ -951,7 +1381,11 @@ defmodule SymphonyElixir.Orchestrator do
   end
 
   defp stop_and_block_issue(%State{} = state, issue_id, running_entry, error) do
-    persist_attempt_outcome(running_entry, :operator_input_required, true)
+    running_entry =
+      case persist_attempt_outcome(running_entry, :operator_input_required, true) do
+        {:deferred, pending} -> Map.put(running_entry, :pending_outcome, pending)
+        _ -> running_entry
+      end
 
     stop_running_task(
       Map.get(running_entry, :pid),
@@ -965,7 +1399,10 @@ defmodule SymphonyElixir.Orchestrator do
   defp block_issue_from_entry(%State{} = state, issue_id, running_entry, error) do
     blocked_entry = %{
       issue_id: issue_id,
+      job_context: Map.get(running_entry, :job_context),
       failure_context: Map.get(running_entry, :failure_context),
+      pending_outcome: Map.get(running_entry, :pending_outcome),
+      retry_attempt: Map.get(running_entry, :retry_attempt),
       predecessor_pid: Map.get(running_entry, :pid),
       identifier: Map.get(running_entry, :identifier, issue_id),
       issue: Map.get(running_entry, :issue),
@@ -1030,6 +1467,7 @@ defmodule SymphonyElixir.Orchestrator do
          terminal_states
        ) do
     candidate_issue?(issue, active_states, terminal_states) and
+      selected_bootstrap_start?(issue, state) and
       !MapSet.member?(claimed, issue.id) and
       !Map.has_key?(running, issue.id) and
       !Map.has_key?(blocked, issue.id) and
@@ -1080,8 +1518,39 @@ defmodule SymphonyElixir.Orchestrator do
   defp candidate_issue?(_issue, _active_states, _terminal_states), do: false
 
   defp issue_routable?(%Issue{} = issue) do
-    Issue.routable?(issue, Config.settings!().tracker.required_labels)
+    Issue.routable?(issue, Config.settings!().tracker.required_labels) || selected_bootstrap_routable?(issue)
   end
+
+
+  defp selected_bootstrap_routable?(%Issue{id: id, labels: labels, blocked_by: blockers} = issue)
+       when id in ["32f25387-085c-43f2-99ad-dba4ff28692c", "73eaf815-7a67-4d60-8ebf-5b6545f75d16"] do
+    role = if id == "32f25387-085c-43f2-99ad-dba4ff28692c", do: "engineering", else: "review"
+    with true <- role in labels,
+         config when is_map(config) <- Application.get_env(:symphony_elixir, :native_job_backend),
+         {:ok, _} <- SymphonyElixir.ExistingLauncherPlan.current_template(config, issue) do
+      Enum.all?(blockers, fn
+        %{state: state_name} = blocker ->
+          terminal_issue_state?(state_name, terminal_state_set()) ||
+            blocker[:id] == "0f0aaa27-701d-42ee-95b4-ac4ec96db428" ||
+            (id == "73eaf815-7a67-4d60-8ebf-5b6545f75d16" &&
+               blocker[:id] == "32f25387-085c-43f2-99ad-dba4ff28692c")
+        _ -> false
+      end)
+    else
+      _ -> false
+    end
+  end
+  defp selected_bootstrap_routable?(_), do: false
+
+  defp selected_bootstrap_start?(%{id: "73eaf815-7a67-4d60-8ebf-5b6545f75d16"}, state) do
+    case state.completion_held["32f25387-085c-43f2-99ad-dba4ff28692c"] do
+      %{completion_received: key, completion_proof: proof} ->
+        is_binary(key) && proof["os_reaped"] == true &&
+          proof["complete_local_registry"] == true && proof["unknown_external_effects"] == false
+      _ -> false
+    end
+  end
+  defp selected_bootstrap_start?(_, _), do: true
 
   defp terminal_issue_state?(state_name, terminal_states) when is_binary(state_name) do
     MapSet.member?(terminal_states, normalize_issue_state(state_name))
@@ -1153,7 +1622,41 @@ defmodule SymphonyElixir.Orchestrator do
     end
   end
 
-  defp do_dispatch_issue(%State{} = state, issue, attempt, preferred_worker_host) do
+  defp do_dispatch_issue(%State{} = state, issue, attempt, preferred_worker_host, retry_metadata \\ %{}) do
+    if admission_allowed?(issue) && selected_bootstrap_start?(issue, state) do
+      do_admitted_dispatch_issue(state, issue, attempt, preferred_worker_host)
+    else
+      # A held retry retains its attempt and claim; it is not a worker failure.
+      if is_integer(attempt) or MapSet.member?(state.claimed, issue.id) do
+        metadata =
+          Map.merge(
+            %{
+              identifier: issue.identifier,
+              issue_url: issue.url,
+              worker_host: preferred_worker_host
+            },
+            retry_metadata
+          )
+
+        schedule_issue_retry(state, issue.id, attempt, Map.put(metadata, :error, "operator admission hold"))
+      else
+        state
+      end
+    end
+  end
+
+  defp admission_policy do
+    # Do not authorize against WorkflowStore's last-known-good fallback.
+    with {:ok, settings} <- Config.fresh_settings() do
+      AdmissionPolicy.validate(settings.agent.admission_allowlist)
+    else
+      _ -> {:error, :invalid_admission_config}
+    end
+  end
+
+  defp admission_allowed?(issue), do: AdmissionPolicy.allowed?(admission_policy(), issue)
+
+  defp do_admitted_dispatch_issue(%State{} = state, issue, attempt, preferred_worker_host) do
     recipient = self()
 
     case select_worker_host(state, preferred_worker_host) do
@@ -1166,6 +1669,25 @@ defmodule SymphonyElixir.Orchestrator do
         case prepare_durable_attempt(issue) do
           {:ok, context} ->
             spawn_issue_on_worker_host(state, issue, attempt, recipient, worker_host, context)
+
+          {:pending_admission, pending} ->
+            defer_attempt_outcome(
+              state,
+              issue.id,
+              %{issue: issue, identifier: issue.identifier, worker_host: worker_host, retry_attempt: attempt, failure_context: %{record: pending.record, authority: pending.authority}},
+              pending
+            )
+
+          {:deferred, _binding} ->
+            if is_integer(attempt) or MapSet.member?(state.claimed, issue.id) do
+              schedule_issue_retry(state, issue.id, attempt, %{
+                identifier: issue.identifier,
+                issue_url: issue.url,
+                worker_host: worker_host
+              })
+            else
+              state
+            end
 
           {:error, context} ->
             block_issue_from_entry(
@@ -1202,6 +1724,7 @@ defmodule SymphonyElixir.Orchestrator do
           Map.put(state.running, issue.id, %{
             pid: pid,
             failure_context: context,
+            native_claim_id: Base.encode16(:crypto.strong_rand_bytes(16), case: :lower),
             ref: ref,
             identifier: issue.identifier,
             issue: issue,
@@ -1247,6 +1770,9 @@ defmodule SymphonyElixir.Orchestrator do
               error: "failed to spawn agent: #{inspect(if(context, do: :durable_failure, else: reason))}",
               worker_host: worker_host
             })
+
+          {:deferred, pending} ->
+            defer_attempt_outcome(state, issue.id, %{issue: issue, identifier: issue.identifier, failure_context: context, worker_host: worker_host, retry_attempt: attempt}, pending)
 
           {:error, _} ->
             block_issue_from_entry(
@@ -1354,6 +1880,9 @@ defmodule SymphonyElixir.Orchestrator do
         |> find_issue_by_id(issue_id)
         |> handle_retry_issue_lookup(state, issue_id, attempt, metadata)
 
+      {:error, {:linear_api_request, :linear_rate_limit_backoff}} ->
+        {:noreply, schedule_issue_retry(state, issue_id, attempt, metadata)}
+
       {:error, reason} ->
         Logger.warning("Retry poll failed for issue_id=#{issue_id} issue_identifier=#{metadata[:identifier] || issue_id}: #{inspect(reason)}")
 
@@ -1441,13 +1970,16 @@ defmodule SymphonyElixir.Orchestrator do
          worker_slots_available?(state, metadata[:worker_host]) do
       case refresh_issue_for_dispatch(issue) do
         {:ok, %Issue{} = refreshed_issue} ->
-          {:noreply, do_dispatch_issue(state, refreshed_issue, attempt, metadata[:worker_host])}
+          {:noreply, do_dispatch_issue(state, refreshed_issue, attempt, metadata[:worker_host], metadata)}
 
         {:skip, :missing} ->
           {:noreply, release_issue_claim(state, issue.id)}
 
         {:skip, %Issue{} = refreshed_issue} ->
           handle_retry_issue_lookup(refreshed_issue, state, issue.id, attempt, metadata)
+
+        {:error, {:linear_api_request, :linear_rate_limit_backoff}} ->
+          {:noreply, schedule_issue_retry(state, issue.id, attempt, metadata)}
 
         {:error, reason} ->
           {:noreply,
@@ -1462,18 +1994,23 @@ defmodule SymphonyElixir.Orchestrator do
            )}
       end
     else
-      Logger.debug("No available slots for retrying #{issue_context(issue)}; retrying again")
+      if admission_allowed?(issue) do
+        Logger.debug("No available slots for retrying #{issue_context(issue)}; retrying again")
 
-      {:noreply,
-       schedule_issue_retry(
-         state,
-         issue.id,
-         attempt + 1,
-         Map.merge(metadata, %{
-           identifier: issue.identifier,
-           error: "no available orchestrator slots"
-         })
-       )}
+        {:noreply,
+         schedule_issue_retry(
+           state,
+           issue.id,
+           attempt + 1,
+           Map.merge(metadata, %{
+             identifier: issue.identifier,
+             error: "no available orchestrator slots"
+           })
+         )}
+      else
+        # Capacity must not advance a retry that admission still holds.
+        {:noreply, schedule_issue_retry(state, issue.id, attempt, metadata)}
+      end
     end
   end
 
@@ -1734,6 +2271,7 @@ defmodule SymphonyElixir.Orchestrator do
 
     {:reply,
      %{
+       admission: AdmissionPolicy.summary(admission_policy()),
        running: running,
        retrying: retrying,
        blocked: blocked,
@@ -2250,4 +2788,65 @@ defmodule SymphonyElixir.Orchestrator do
   end
 
   defp integer_like(_value), do: nil
+end
+
+defmodule SymphonyElixir.ExistingLauncherPlan do
+  @moduledoc "Current issued plan for the selected existing-launcher bootstrap."
+  @producer "32f25387-085c-43f2-99ad-dba4ff28692c"
+  @review "73eaf815-7a67-4d60-8ebf-5b6545f75d16"
+
+  @spec resolve(map(), String.t()) :: {:ok, map()} | {:error, term()}
+  def resolve(%{id: id, native_owner_pid: owner}, generation) when is_pid(owner) do
+    SymphonyElixir.Orchestrator.native_job_plan(id, generation, owner)
+  end
+  def resolve(_, _), do: {:error, :actual_worker_owner_unsupplied}
+
+  @spec current_template(map(), map()) :: {:ok, map()} | {:error, term()}
+  def current_template(config, %{id: id} = issue) when id in [@producer, @review] do
+    role = if id == @producer, do: "engineering", else: "review"
+    with true <- role in issue.labels,
+         {:ok, boot} <- File.read("/proc/sys/kernel/random/boot_id"),
+         true <- String.trim(boot) == config.boot_id,
+         {:ok, phase_bytes} <- File.read(config.phase_path),
+         true <- digest(phase_bytes) == config.phase_sha256,
+         {:ok, phase} <- Jason.decode(phase_bytes),
+         {:ok, time_bytes} <- File.read(config.time_amendment_path),
+         true <- digest(time_bytes) == config.time_amendment_sha256,
+         {:ok, amendment} <- Jason.decode(time_bytes),
+         true <- amendment["parent_phase_sha256"] == config.phase_sha256,
+         true <- amendment["boot_id"] == config.boot_id && amendment["new_t0"] == false,
+         true <- amendment["t0_utc"] == phase["t0_utc"] &&
+                 amendment["t0_monotonic"] == phase["t0_monotonic"],
+         true <- amendment["resource_or_owner_or_scope_expansion"] == false,
+         {:ok, utc, _} <- DateTime.from_iso8601(amendment["effects_cutoff_utc"]),
+         expires <- DateTime.to_unix(utc, :millisecond),
+         true <- System.system_time(:millisecond) + 120_000 < expires,
+         {:ok, uptime} <- File.read("/proc/uptime"),
+         {kernel_seconds, _} <- Float.parse(uptime),
+         {:ok, start_utc, _} <- DateTime.from_iso8601(phase["t0_utc"]),
+         anchor_offset <- DateTime.to_unix(start_utc, :millisecond) / 1000 -
+                            phase["t0_monotonic"],
+         true <- abs(System.system_time(:millisecond) / 1000 -
+                       kernel_seconds - anchor_offset) < 5,
+         true <- kernel_seconds + 120 < amendment["effects_cutoff_monotonic"],
+         template when is_map(template) <- config.plan_template,
+         true <- template["phase_id"] == phase["identity"],
+         true <- template["allocation_id"] == phase["allocation"],
+         true <- template["cpu_max"] == "200000 100000" &&
+                 template["memory_max"] == "2147483648" &&
+                 template["swap_max"] == "536870912" &&
+                 template["pids_max"] == "128",
+         true <- is_map(template["frozen_receiver_binding"]),
+         true <- template["phase_sha256"] == config.phase_sha256,
+         {:ok, frozen} <- SymphonyElixir.LinearCompletionProvider.freeze_receiver(template, phase, expires) do
+      {:ok, template |> Map.put("expires_epoch_ms", expires) |> Map.put("frozen_receiver_binding", frozen)}
+    else
+      why -> {:error, {:issued_selected_plan_not_current, why}}
+    end
+  rescue
+    _ -> {:error, :issued_selected_plan_unreadable}
+  end
+  def current_template(_, _), do: {:error, :issue_not_in_selected_bootstrap}
+
+  defp digest(bytes), do: :crypto.hash(:sha256, bytes) |> Base.encode16(case: :lower)
 end

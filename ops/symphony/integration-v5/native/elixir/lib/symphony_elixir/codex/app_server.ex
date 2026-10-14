@@ -388,7 +388,7 @@ defmodule SymphonyElixir.Codex.AppServer do
           "sandbox" => thread_sandbox,
           "cwd" => workspace,
           "dynamicTools" => dynamic_tool_binding.tool_specs,
-          "config" => selected_sdk_config()
+          "config" => selected_sdk_config(port, workspace, diagnostic_context)
         }
         |> maybe_put_approvals_reviewer(Map.get(session_policies, :approvals_reviewer))
     }
@@ -413,16 +413,40 @@ defmodule SymphonyElixir.Codex.AppServer do
     end
   end
 
-  defp selected_sdk_config do
+  defp selected_sdk_config(port, workspace, diagnostic_context) do
     if SymphonyElixir.JobLifecycle.context() do
-      disabled = ~w(basic-memory cloudflare cloudflare-api code-review codex_app context7 cua_repl h5i mempalace netlify node_repl weave)
-      config = Map.new(disabled, fn name -> {"mcp_servers." <> name <> ".enabled", false} end)
-      Map.put(config, "mcp_servers.codex_apps.enabled_tools",
-        ["linear.get_issue", "linear.list_comments", "github.get_pr_info", "github.fetch_pr_patch"])
+      params = %{"cwd" => workspace, "includeLayers" => false}
+      payload = %{"method" => "config/read", "id" => 1001, "params" => params}
+      send_startup_message(port, payload, :read_mcp_configuration, diagnostic_context)
+      with {:ok, %{"config" => %{"mcp_servers" => servers}}} <-
+             await_startup_response(port, 1001, :read_mcp_configuration, diagnostic_context, params),
+           true <- is_map(servers),
+           true <- existing_sdk_transport?(servers["codex_apps"]),
+           true <- servers["codex_apps"]["enabled"] != false,
+           true <- Enum.all?(servers, fn {name, entry} ->
+             is_binary(name) and Regex.match?(~r/\A[A-Za-z0-9_-]{1,128}\z/, name) and
+               existing_sdk_transport?(entry)
+           end) do
+        config = Enum.reduce(servers, %{}, fn {name, _entry}, acc ->
+          if name == "codex_apps", do: acc,
+            else: Map.put(acc, "mcp_servers." <> name <> ".enabled", false)
+        end)
+        Map.put(config, "mcp_servers.codex_apps.enabled_tools",
+          ["linear.get_issue", "linear.list_comments", "github.get_pr_info", "github.fetch_pr_patch"])
+      else
+        _ -> raise "Existing SDK MCP transport configuration is unconfirmed"
+      end
     else
       %{}
     end
   end
+
+  defp existing_sdk_transport?(entry) when is_map(entry) do
+    Enum.any?(["command", "url"], fn key ->
+      is_binary(entry[key]) and entry[key] != ""
+    end)
+  end
+  defp existing_sdk_transport?(_), do: false
 
   defp start_turn(
          port,

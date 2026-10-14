@@ -1,19 +1,21 @@
 # CIX
 
 CIX is a native lossless command-line compressor and SDK. This source layout
-contains two Rust crates:
+contains three Rust crates:
 
 - `rust/cix-native`: the native `cix` executable, its `uncix` and `cixcat`
   aliases, process-free SDK, package recipes, native bridges, and optional host
   adapters.
 - `rust/cix-portable`: a bounded pure-Rust CIXG1 subset for portable/WASM
-  consumers. It shares selected native core modules by workspace-relative path;
+  consumers. Its codec modules instantiate the shared source macros;
   it is not a substitute for the full native engine.
+- `rust/cix-codec-primitives`: first-party arithmetic, combinatorial and adaptive
+  source macros shared by both consumers, retaining each consumer's limits facade.
 
 Build the native executable and SDK from the workspace root:
 
 ```sh
-# A release export records this workspace lockfile after an offline resolution.
+# Resolve and check the three exact members offline before a locked build.
 cargo generate-lockfile --offline
 make PROFILE=release-lto build
 make PREFIX=/usr DESTDIR=/absolute/stage install

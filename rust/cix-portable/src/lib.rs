@@ -8,14 +8,11 @@ mod cixg1;
 mod limits;
 mod wasm;
 
-// Reuse the native codec source directly until it is extracted into a shared
-// package.  Keeping a single source of arithmetic/rank semantics is required
-// for byte-compatible substreams.
-#[path = "../../cix-native/src/adaptive.rs"]
+// Instantiate the single shared codec source inside the existing namespaces.
+// Expanded items retain this crate's own limits facade and byte-compatible
+// arithmetic/rank semantics.
 pub mod adaptive;
-#[path = "../../cix-native/src/combinatorics.rs"]
 pub mod combinatorics;
-#[path = "../../cix-native/src/rank.rs"]
 pub mod rank;
 
 pub use cixg1::{

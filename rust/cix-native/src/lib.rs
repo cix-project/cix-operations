@@ -1,4 +1,5 @@
 pub mod c_api;
+pub mod c_capabilities_api;
 pub mod c_dictionary_api;
 pub mod c_format_api;
 pub mod c_presentation_api;
@@ -19,6 +20,8 @@ mod paq_worker;
 pub mod service;
 pub mod standard_formats;
 pub mod standard_stream;
+pub mod standard_zstd_stream;
+pub mod standard_brotli_stream;
 
 /// Retained Squash callback ABI; it is implemented by the native core.
 pub use core::cix_squash_splice;

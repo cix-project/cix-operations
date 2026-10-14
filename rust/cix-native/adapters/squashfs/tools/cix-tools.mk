@@ -3,8 +3,8 @@
 ifndef UPSTREAM
 $(error set UPSTREAM to the pinned squashfs-tools checkout root)
 endif
-PROFILE ?= $(abspath ../profile)
 CIX_TOOLS := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+PROFILE ?= $(abspath $(CIX_TOOLS)../profile)
 VPATH := $(UPSTREAM)
 EXTRA_CFLAGS += -I$(UPSTREAM) -I$(PROFILE)/include
 include $(UPSTREAM)/Makefile

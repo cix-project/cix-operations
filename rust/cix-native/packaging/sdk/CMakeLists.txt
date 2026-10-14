@@ -85,7 +85,9 @@ configure_file("${CMAKE_CURRENT_LIST_DIR}/cix.pc.in"
 install(FILES
     "${CIX_SOURCE_ROOT}/include/cix.h"
     "${CIX_SOURCE_ROOT}/include/cix_presentation.h"
+    "${CIX_SOURCE_ROOT}/include/cix_presentation.hpp"
     "${CIX_SOURCE_ROOT}/include/cix.hpp"
+    "${CIX_SOURCE_ROOT}/include/cix_capabilities.hpp"
     "${CIX_SOURCE_ROOT}/include/cix_stream.h"
     "${CIX_SOURCE_ROOT}/include/cix_stream.hpp"
     "${CIX_SOURCE_ROOT}/include/cix_iostream.hpp"
@@ -123,7 +125,13 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/cix-native.pc"
     DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig")
 install(FILES "${CMAKE_CURRENT_LIST_DIR}/README.md"
     DESTINATION "${CMAKE_INSTALL_DOCDIR}")
+install(FILES "${CMAKE_CURRENT_LIST_DIR}/CAPABILITIES.md"
+    DESTINATION "${CMAKE_INSTALL_DOCDIR}")
 install(FILES "${CIX_SOURCE_ROOT}/examples/dictionary.c"
+    DESTINATION "${CMAKE_INSTALL_DOCDIR}/examples")
+install(FILES
+    "${CMAKE_CURRENT_LIST_DIR}/examples/native_buffer_capabilities.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/examples/CMakeLists.txt"
     DESTINATION "${CMAKE_INSTALL_DOCDIR}/examples")
 
 install(FILES "${CMAKE_CURRENT_LIST_DIR}/sdk-error-messages.json"

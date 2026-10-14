@@ -39,6 +39,7 @@ name = "native_buffer"
 path = "examples/native_buffer.rs"
 
 [dependencies]
+cix-codec-primitives = { version = "=0.1.0", path = "../cix-codec-primitives" }
 sha2 = "0.10"
 crc32fast = "1"
 flate2 = { version = "1", default-features = false, features = ["zlib"] }

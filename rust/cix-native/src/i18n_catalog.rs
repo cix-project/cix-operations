@@ -32,6 +32,14 @@ pub(super) static MESSAGES: &[Definition] = &[
         plural: None,
     },
     Definition {
+        id: r#"cli.external_profile.invalid"#,
+        context: r#"Invalid CLI profile selection; literal option/value spellings remain invariant."#,
+        parameters: &[],
+        other: r#"--profile accepts fast, default or size"#,
+        one: None,
+        plural: None,
+    },
+    Definition {
         id: r#"cli.file.error"#,
         context: r#"Error for a named input. Preserve path bytes in I/O; isolate direction only in display. Legacy detail is tracked separately."#,
         parameters: &[
@@ -52,6 +60,15 @@ pub(super) static MESSAGES: &[Definition] = &[
         other: r#"{failures} of {total} input files failed"#,
         one: Some(r#"{failures} of {total} input file failed"#),
         plural: Some(r#"total"#),
+    },
+    Definition {
+        id: r#"cli.flush_interval.encoding_only"#,
+        context: r#"Decoding rejects --flush-interval. Preserve the literal option name --flush-interval; encoding is the operation mode."#,
+        parameters: &[
+        ],
+        other: r#"--flush-interval applies to encoding only"#,
+        one: None,
+        plural: None,
     },
     Definition {
         id: r#"cli.help.advanced"#,
@@ -314,12 +331,47 @@ Standard streams: --output-format gzip|zlib|deflate|bzip2|xz|zstd|brotli|lz4|sna
         plural: None,
     },
     Definition {
+        id: r#"cli.parallelism.invalid"#,
+        context: r#"Invalid --parallelism value. Preserve the literal option name --parallelism and accepted values blocks and candidates; the supplied invalid value is not echoed."#,
+        parameters: &[
+        ],
+        other: r#"--parallelism accepts blocks or candidates"#,
+        one: None,
+        plural: None,
+    },
+    Definition {
+        id: r#"cli.portfolio.invalid"#,
+        context: r#"Invalid CLI profile selection; literal option/value spellings remain invariant."#,
+        parameters: &[],
+        other: r#"--portfolio accepts fast, default or size"#,
+        one: None,
+        plural: None,
+    },
+    Definition {
         id: r#"cli.provider.required_unavailable"#,
         context: r#"Human wrapper for a required-provider load failure. detail is the ordered legacy provider omission prose; it stays opaque and is not translated by this message."#,
         parameters: &[
             Parameter { name: r#"detail"#, kind: ParameterKind::Text },
         ],
         other: r#"selected archive cannot load required providers: {detail}"#,
+        one: None,
+        plural: None,
+    },
+    Definition {
+        id: r#"cli.threads.limit_exceeded"#,
+        context: r#"--threads exceeds the fixed limit of 20 workers. Preserve the literal option name --threads and fixed limit 20; the supplied value is not echoed."#,
+        parameters: &[
+        ],
+        other: r#"--threads is limited to 20 workers"#,
+        one: None,
+        plural: None,
+    },
+    Definition {
+        id: r#"cli.threads.positive_required"#,
+        context: r#"Zero --threads is rejected. Preserve the literal option name --threads; the supplied value is not echoed."#,
+        parameters: &[
+        ],
+        other: r#"--threads must be positive"#,
         one: None,
         plural: None,
     },

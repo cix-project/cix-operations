@@ -690,7 +690,10 @@ pub(crate) fn encode_ineligibility(o: &Opt) -> Option<String> {
 }
 
 pub(crate) fn report_window_summary(summary: &StreamSummary) {
-    eprintln!(
+    // A failed diagnostic must not fail encoding or bypass atomic-file cleanup.
+    // This reports completed encoding, not the later output-file commit.
+    let _ = writeln!(
+        stdio::stderr().lock(),
         "cix: full_engine windowed=true windows={} input_bytes={} archive_bytes={} independent_windows={} cross_window_history=none whole_archive_comparison=none",
         summary.windows,
         summary.input_bytes,

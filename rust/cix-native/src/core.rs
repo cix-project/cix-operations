@@ -94,14 +94,23 @@ fn level(profile: NativeProfile) -> u8 {
         NativeProfile::Best => 9,
     }
 }
-fn validate(options: &NativeOptions) -> Result<(), NativeError> {
-    if options.memory_limit == 0 {
-        return Err(NativeError::InvalidOptions("memory limit must be non-zero"));
+impl NativeOptions {
+    /// Checks structural options without starting an operation or touching I/O.
+    ///
+    /// This checks only that memory_limit and workers are non-zero, in that
+    /// order. Success does not reserve resources, validate an input or route,
+    /// inspect cancellation, start a deadline, or guarantee operation success.
+    /// Zero output_limit and zero deadline remain valid structural values;
+    /// their effects are evaluated by the operation's existing controls.
+    pub fn validate(&self) -> Result<(), NativeError> {
+        if self.memory_limit == 0 {
+            return Err(NativeError::InvalidOptions("memory limit must be non-zero"));
+        }
+        if self.workers == 0 {
+            return Err(NativeError::InvalidOptions("worker count must be non-zero"));
+        }
+        Ok(())
     }
-    if options.workers == 0 {
-        return Err(NativeError::InvalidOptions("worker count must be non-zero"));
-    }
-    Ok(())
 }
 struct LimitedWriter<W> {
     inner: W,
@@ -127,7 +136,7 @@ pub fn encode<R: Read, W: Write>(
     dst: W,
     options: &NativeOptions,
 ) -> Result<(), NativeError> {
-    validate(options)?;
+    options.validate()?;
     let _library = engine::limits::LibraryGuard::new();
     let _cancellation = options
         .cancellation
@@ -166,7 +175,7 @@ pub fn decode<R: Read, W: Write>(
     dst: W,
     options: &NativeOptions,
 ) -> Result<(), NativeError> {
-    validate(options)?;
+    options.validate()?;
     let _library = engine::limits::LibraryGuard::new();
     let _cancellation = options
         .cancellation

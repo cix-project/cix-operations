@@ -397,6 +397,106 @@ static napi_value stream_dispose(napi_env e, napi_callback_info i) {
     return u;
 }
 
+/* Capability discovery has its own checked error path; legacy helpers stay unchanged. */
+static int capabilities_ok(napi_env e, napi_status status) {
+    if (status == napi_ok) {
+        return 1;
+    }
+    if (status == napi_pending_exception) {
+        return 0;
+    }
+    bool pending = false;
+    napi_status pending_status = napi_is_exception_pending(e, &pending);
+    if (pending_status != napi_ok || pending) {
+        return 0;
+    }
+    napi_status throw_status = napi_throw_error(
+        e, "ERR_CIX_CAPABILITIES_NODE_API", "Node-API native capabilities call failed");
+    if (throw_status != napi_ok) {
+        return 0;
+    }
+    return 0;
+}
+
+static napi_value capabilities_error(
+    napi_env e, const char *code, const char *message, const cix_status *native_status
+) {
+    bool pending = false;
+    if (!capabilities_ok(e, napi_is_exception_pending(e, &pending)) || pending) {
+        return NULL;
+    }
+    napi_value js_code, js_message, error;
+    if (!capabilities_ok(e, napi_create_string_utf8(e, code, NAPI_AUTO_LENGTH, &js_code))
+        || !capabilities_ok(e, napi_create_string_utf8(e, message, NAPI_AUTO_LENGTH, &js_message))
+        || !capabilities_ok(e, napi_create_error(e, js_code, js_message, &error))) {
+        return NULL;
+    }
+    if (native_status != NULL) {
+        napi_value value;
+        /* Status is the C enum's numeric value, not a capability mask. */
+        if (!capabilities_ok(e, napi_create_double(e, (double)*native_status, &value))) {
+            return NULL;
+        }
+        napi_property_descriptor property = {
+            "nativeStatus", NULL, NULL, NULL, NULL, value, napi_default_jsproperty, NULL
+        };
+        if (!capabilities_ok(e, napi_define_properties(e, error, 1, &property))) {
+            return NULL;
+        }
+    }
+    if (!capabilities_ok(e, napi_throw(e, error))) {
+        return NULL;
+    }
+    return NULL;
+}
+
+static napi_value native_capabilities(napi_env e, napi_callback_info info) {
+    (void)info;
+    cix_native_buffer_capabilities_v1 native = {0};
+    cix_status native_status = cix_native_buffer_capabilities_query(
+        CIX_NATIVE_CAPABILITIES_ABI_VERSION_1, &native, sizeof(native));
+    if (native_status != CIX_STATUS_OK) {
+        return capabilities_error(e, "ERR_CIX_CAPABILITIES_NATIVE",
+                                  "CIX native buffer capabilities query failed", &native_status);
+    }
+    if (native.abi_version != CIX_NATIVE_CAPABILITIES_ABI_VERSION_1
+        || native.struct_size != sizeof(native)) {
+        return capabilities_error(e, "ERR_CIX_CAPABILITIES_LAYOUT",
+                                  "CIX native buffer capabilities returned an invalid v1 layout", NULL);
+    }
+
+    napi_value abi_version, struct_size, cix_decode_families;
+    napi_value standard_decode_formats, execution_flags, default_workers, reserved;
+    if (!capabilities_ok(e, napi_create_uint32(e, native.abi_version, &abi_version))
+        || !capabilities_ok(e, napi_create_uint32(e, native.struct_size, &struct_size))
+        || !capabilities_ok(e, napi_create_bigint_uint64(e, native.cix_decode_families, &cix_decode_families))
+        || !capabilities_ok(e, napi_create_bigint_uint64(e, native.standard_decode_formats, &standard_decode_formats))
+        || !capabilities_ok(e, napi_create_bigint_uint64(e, native.execution_flags, &execution_flags))
+        || !capabilities_ok(e, napi_create_uint32(e, native.default_workers, &default_workers))
+        || !capabilities_ok(e, napi_create_uint32(e, native.reserved, &reserved))) {
+        return NULL;
+    }
+    napi_value result;
+    if (!capabilities_ok(e, napi_create_object(e, &result))) {
+        return NULL;
+    }
+    /* Own data properties avoid inherited setters exposing partial results. */
+    napi_property_descriptor properties[] = {
+        {"abiVersion", NULL, NULL, NULL, NULL, abi_version, napi_default_jsproperty, NULL},
+        {"structSize", NULL, NULL, NULL, NULL, struct_size, napi_default_jsproperty, NULL},
+        {"cixDecodeFamilies", NULL, NULL, NULL, NULL, cix_decode_families, napi_default_jsproperty, NULL},
+        {"standardDecodeFormats", NULL, NULL, NULL, NULL, standard_decode_formats, napi_default_jsproperty, NULL},
+        {"executionFlags", NULL, NULL, NULL, NULL, execution_flags, napi_default_jsproperty, NULL},
+        {"defaultWorkers", NULL, NULL, NULL, NULL, default_workers, napi_default_jsproperty, NULL},
+        {"reserved", NULL, NULL, NULL, NULL, reserved, napi_default_jsproperty, NULL},
+    };
+    if (!capabilities_ok(e, napi_define_properties(
+            e, result, sizeof(properties) / sizeof(properties[0]), properties))) {
+        return NULL;
+    }
+    return result;
+}
+
 static napi_value init(napi_env e, napi_value ex) {
     napi_property_descriptor c[] = {
         {"encode", 0, context_encode, 0, 0, 0, napi_default, 0},
@@ -421,6 +521,17 @@ static napi_value init(napi_env e, napi_value ex) {
     if (!ok(e, napi_define_class(e, "Decoder", NAPI_AUTO_LENGTH, stream_new, (void *)1, 6, s, &k)))
         return NULL;
     napi_set_named_property(e, ex, "Decoder", k);
+    napi_value capabilities;
+    if (!capabilities_ok(e, napi_create_function(
+            e, "nativeCapabilities", NAPI_AUTO_LENGTH, native_capabilities, NULL, &capabilities))) {
+        return NULL;
+    }
+    napi_property_descriptor capability_export = {
+        "nativeCapabilities", NULL, NULL, NULL, NULL, capabilities, napi_default_jsproperty, NULL
+    };
+    if (!capabilities_ok(e, napi_define_properties(e, ex, 1, &capability_export))) {
+        return NULL;
+    }
     return ex;
 }
 

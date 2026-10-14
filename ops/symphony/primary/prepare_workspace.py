@@ -1,4 +1,4 @@
-"""Resolve intended main once for new work; preserve resumed workspace custody."""
+"""STAGED vanilla Gitflow source fetch; preserve resumed custody, no promotion service."""
 import argparse
 import datetime
 import json
@@ -13,7 +13,8 @@ FETCH_REMOTE = "git@github.com:cix-project/cix-operations.git"
 
 
 def git(*args):
-    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0",
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0",
                GIT_SSH_COMMAND="ssh -oBatchMode=yes -oStrictHostKeyChecking=yes -oConnectTimeout=5")
     env.pop("SSH_AUTH_SOCK", None)
     env.pop("SSH_AGENT_PID", None)
@@ -28,7 +29,13 @@ def git(*args):
     return result.stdout.strip()
 
 
-def prepare(mode, cwd, mirror, remote):
+def prepare(mode, cwd, mirror, remote, kind="feature", released_main=None):
+    if kind not in ("feature", "release", "hotfix"):
+        raise RuntimeError("explicit vanilla Gitflow task kind required")
+    source_ref = "refs/heads/main" if kind == "hotfix" else "refs/heads/develop"
+    pr_target = "main" if kind in ("release", "hotfix") else "develop"
+    if mode == "init" and kind == "hotfix" and not (isinstance(released_main, str) and re.fullmatch(r"[0-9a-f]{40}", released_main)):
+        raise RuntimeError("hotfix requires the selected accepted released-main commit")
     repo = cwd / "repo"
     provenance = cwd / PROVENANCE
     if mode == "verify":
@@ -49,7 +56,7 @@ def prepare(mode, cwd, mirror, remote):
         assert not provenance.is_symlink()
         record = json.loads(provenance.read_text())
         assert record["schema"] == 1 and record["issue"] == cwd.name
-        assert record["repository"] == remote and record["ref"] == "refs/heads/main"
+        assert record["repository"] == remote and record["ref"] in ("refs/heads/main", "refs/heads/develop")
         if remote == EXPECTED_REMOTE:
             assert record["repository_id"] == 1404988562 and record["fetch_remote"] == FETCH_REMOTE
         assert re.fullmatch(r"[0-9a-f]{40}", record["commit"])
@@ -65,8 +72,10 @@ def prepare(mode, cwd, mirror, remote):
     # This fetch is the ONLY freshness resolution. Seeded mirror refs never qualify.
     fetch_remote = FETCH_REMOTE if remote == EXPECTED_REMOTE else remote
     git("-C", str(repo), "fetch", "--no-tags", "--no-recurse-submodules", fetch_remote,
-        "refs/heads/main:refs/cix/resolved-main")
-    commit = git("-C", str(repo), "rev-parse", "--verify", "refs/cix/resolved-main^{commit}")
+        source_ref + ":refs/cix/resolved-source")
+    commit = git("-C", str(repo), "rev-parse", "--verify", "refs/cix/resolved-source^{commit}")
+    if kind == "hotfix" and commit != released_main:
+        raise RuntimeError("main differs from accepted release; hotfix held without fallback")
     tree = git("-C", str(repo), "rev-parse", commit + "^{tree}")
     assert re.fullmatch(r"[0-9a-f]{40}", commit) and re.fullmatch(r"[0-9a-f]{40}", tree)
     resolved_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -76,7 +85,7 @@ def prepare(mode, cwd, mirror, remote):
     assert git("-C", str(repo), "rev-parse", "HEAD", "HEAD^{tree}").splitlines() == [commit, tree]
     record = {"schema": 1, "issue": cwd.name, "repository": remote,
               "repository_id": 1404988562 if remote == EXPECTED_REMOTE else None,
-              "ref": "refs/heads/main", "fetch_remote": fetch_remote, "commit": commit, "tree": tree,
+              "ref": source_ref, "kind": kind, "pr_target": pr_target, "fetch_remote": fetch_remote, "commit": commit, "tree": tree,
               "resolved_at": resolved_at, "freshness": "successful owned-repository git fetch"}
     with provenance.open("x") as stream:
         json.dump(record, stream, indent=2)
@@ -90,6 +99,9 @@ def main():
     parser.add_argument("source_mirror")
     parser.add_argument("expected_remote")
     parser.add_argument("--fixture-root", help="Explicit private test root; never actual dispatch")
+    parser.add_argument("--kind", choices=["feature", "release", "hotfix"], default="feature",
+                        help="Owner-selected task kind; normal feature/bugfix work uses develop")
+    parser.add_argument("--released-main", help="Exact accepted released-main SHA for explicit hotfix")
     args = parser.parse_args()
     cwd = Path.cwd()
     root = Path("/home/user/.local/share/cix/workspaces")
@@ -99,7 +111,7 @@ def main():
     assert re.fullmatch(r"CIX-[0-9]+", cwd.name)
     assert cwd.resolve().parent == root.resolve() and not cwd.is_symlink()
     assert args.expected_remote == EXPECTED_REMOTE
-    print(prepare(args.mode, cwd, Path(args.source_mirror), args.expected_remote))
+    print(prepare(args.mode, cwd, Path(args.source_mirror), args.expected_remote, args.kind, args.released_main))
 
 
 if __name__ == "__main__":

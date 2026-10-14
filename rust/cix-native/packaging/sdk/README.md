@@ -6,6 +6,10 @@ ABI. It installs `cix.h`, `cix_stream.h`, `cix_formats.h`, `cix_dictionary.h`, t
 static archive, `find_package(CIX CONFIG)` metadata, and `pkg-config` metadata. It does not build Rust itself, create an SDK artifact, or
 qualify an installed consumer.
 
+Typed native capability discovery is described in [CAPABILITIES.md](CAPABILITIES.md).
+It covers the versioned C query, `cix_capabilities.hpp` value adapter, honest
+resource limits, and the installed `native_buffer_capabilities` example.
+
 ## Capability boundary
 
 The installed `CIX::native` target exposes process-free, complete-buffer
@@ -26,6 +30,8 @@ and output using only public C headers.
 `cix_formats.h` provides complete-buffer ordinary gzip, zlib, raw DEFLATE,
 bzip2, XZ, Zstd, Brotli, LZ4 frame and Snappy framed operations. These explicit
 format APIs do not imply incremental standard-format streaming.
+
+Rust callers whose matched SDK exports `cix_native::standard_brotli_stream` can use the [incremental Brotli guide](BROTLI_STREAMING_RUST.md) and [round-trip example](examples/brotli_stream_round_trip.rs). This Rust entry point does not add incremental Brotli availability to the C ABI, WebAssembly or CLI; those interfaces and their qualification remain separate.
 
 `cix_dictionary.h` provides owned Zstd dictionary handles, training/import,
 SHA-256 and native dictionary identity, and caller-buffer encode/decode of

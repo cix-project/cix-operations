@@ -379,6 +379,7 @@ defmodule SymphonyElixir.Codex.AppServer do
          dynamic_tool_binding,
          diagnostic_context
        ) do
+    {sdk_config, selected_keys} = selected_sdk_config(port, workspace, diagnostic_context)
     payload = %{
       "method" => "thread/start",
       "id" => @thread_start_id,
@@ -388,7 +389,7 @@ defmodule SymphonyElixir.Codex.AppServer do
           "sandbox" => thread_sandbox,
           "cwd" => workspace,
           "dynamicTools" => dynamic_tool_binding.tool_specs,
-          "config" => selected_sdk_config(port, workspace, diagnostic_context)
+          "config" => sdk_config
         }
         |> maybe_put_approvals_reviewer(Map.get(session_policies, :approvals_reviewer))
     }
@@ -404,7 +405,9 @@ defmodule SymphonyElixir.Codex.AppServer do
          ) do
       {:ok, %{"thread" => thread_payload}} ->
         case thread_payload do
-          %{"id" => thread_id} -> {:ok, thread_id}
+          %{"id" => thread_id} ->
+            if confirm_selected_app_tools(port, thread_id, selected_keys, diagnostic_context),
+              do: {:ok, thread_id}, else: {:error, :selected_app_tools_receiving_unconfirmed}
           _ -> {:error, {:invalid_thread_payload, thread_payload}}
         end
 
@@ -413,59 +416,106 @@ defmodule SymphonyElixir.Codex.AppServer do
     end
   end
 
+  @selected_app_tools %{
+    "connector_76869538009648d5b282a4bb21c3d157" => ["github.get_pr_info", "github.fetch_pr_patch"],
+    "asdk_app_69a089a326dc8191b32a3f2553f5be2c" => ["linear.get_issue", "linear.list_comments"]
+  }
+
   defp selected_sdk_config(port, workspace, diagnostic_context) do
     if SymphonyElixir.JobLifecycle.context() do
       params = %{"cwd" => workspace, "includeLayers" => false}
-      payload = %{"method" => "config/read", "id" => 1001, "params" => params}
-      send_startup_message(port, payload, :read_mcp_configuration, diagnostic_context)
-      response = await_startup_response(port, 1001, :read_mcp_configuration, diagnostic_context, params)
-      with {:ok, %{"config" => %{"mcp_servers" => servers}}} <- response,
-           true <- is_map(servers),
-           true <- existing_sdk_transport?(servers["codex_apps"]),
-           true <- servers["codex_apps"]["enabled"] != false,
-           true <- Enum.all?(servers, fn {name, entry} ->
-             is_binary(name) and Regex.match?(~r/\A[A-Za-z0-9_-]{1,128}\z/, name) and
-               existing_sdk_transport?(entry)
-           end) do
-        config = Enum.reduce(servers, %{}, fn {name, _entry}, acc ->
-          if name == "codex_apps", do: acc,
-            else: Map.put(acc, "mcp_servers." <> name <> ".enabled", false)
-        end)
-        Map.put(config, "mcp_servers.codex_apps.enabled_tools",
-          ["linear.get_issue", "linear.list_comments", "github.get_pr_info", "github.fetch_pr_patch"])
+      send_startup_message(port, %{"method" => "config/read", "id" => 1001, "params" => params},
+                           :read_mcp_configuration, diagnostic_context)
+      with {:ok, %{"config" => config}} <-
+             await_startup_response(port, 1001, :read_mcp_configuration, diagnostic_context, params),
+           true <- is_map(config) and is_map(config["mcp_servers"]),
+           {:ok, apps} <- read_selected_apps(port, nil, diagnostic_context, 1002),
+           selected <- selected_app_keys(apps) do
+        {builtin_app_overrides(config["apps"], selected, config["mcp_servers"]), selected}
       else
-        _ ->
-          config = case response do
-            {:ok, %{"config" => value}} when is_map(value) -> value
-            _ -> %{}
-          end
-          servers = if is_map(config["mcp_servers"]), do: config["mcp_servers"], else: %{}
-          names = Map.keys(servers) |> Enum.filter(fn name ->
-            is_binary(name) and Regex.match?(~r/\A[A-Za-z0-9_-]{1,31}\z/, name)
-          end) |> Enum.sort()
-          shape = %{
-            "config_keys" => Map.keys(config) |> Enum.sort(),
-            "mcp_table_present" => is_map(config["mcp_servers"]),
-            "server_names" => names,
-            "codex_apps_present" => Map.has_key?(servers, "codex_apps"),
-            "codex_apps_transport" => existing_sdk_transport?(servers["codex_apps"]),
-            "codex_apps_enabled" => is_map(servers["codex_apps"]) and servers["codex_apps"]["enabled"] != false,
-            "all_transports" => Enum.all?(servers, fn {_name, entry} -> existing_sdk_transport?(entry) end)
-          }
-          Logger.warning("Selected SDK MCP configuration shape: " <> Jason.encode!(shape))
-          raise "Existing SDK MCP transport configuration is unconfirmed"
+        _ -> raise "Existing SDK builtin app configuration is unconfirmed"
       end
     else
-      %{}
+      {%{}, nil}
     end
   end
 
-  defp existing_sdk_transport?(entry) when is_map(entry) do
-    Enum.any?(["command", "url"], fn key ->
-      is_binary(entry[key]) and entry[key] != ""
+  defp read_selected_apps(port, thread_id, diagnostic_context, id) do
+    params = %{"appIds" => Map.keys(@selected_app_tools), "includeTools" => true}
+    params = if is_binary(thread_id), do: Map.put(params, "threadId", thread_id), else: params
+    send_startup_message(port, %{"method" => "app/read", "id" => id, "params" => params},
+                         :read_selected_apps, diagnostic_context)
+    await_startup_response(port, id, :read_selected_apps, diagnostic_context, params)
+  end
+
+  defp selected_app_keys(%{"apps" => apps, "missingAppIds" => []}) do
+    true = Enum.sort(Enum.map(apps, & &1["id"])) == Enum.sort(Map.keys(@selected_app_tools))
+    Map.new(apps, fn app ->
+      summaries = app["toolSummaries"]
+      true = is_list(summaries)
+      names = Enum.map(summaries, & &1["name"])
+      true = Enum.all?(names, &is_binary/1) and length(names) == MapSet.size(MapSet.new(names))
+      keys = Enum.map(Map.fetch!(@selected_app_tools, app["id"]), fn qualified ->
+        terminal = qualified |> String.split(".") |> List.last()
+        [tool] = Enum.filter(summaries, &(&1["name"] in [qualified, terminal]))
+        true = tool["isReadOnly"] === true
+        tool["name"]
+      end)
+      {app["id"], keys}
     end)
   end
-  defp existing_sdk_transport?(_), do: false
+
+  defp builtin_app_overrides(current_apps, selected, servers) do
+    apps = current_apps || %{}
+    true = is_map(apps)
+    apps = Map.new(apps, fn {id, entry} ->
+      true = is_map(entry)
+      {id, Map.put(entry, "enabled", false)}
+    end)
+    apps = Map.update(apps, "_default", %{"enabled" => false}, &Map.put(&1, "enabled", false))
+    apps = Enum.reduce(selected, apps, fn {id, allowed}, acc ->
+      entry = Map.get(acc, id, %{})
+      tools = entry["tools"] || %{}
+      true = is_map(tools)
+      tools = Map.new(tools, fn {name, tool} ->
+        true = is_map(tool)
+        {name, Map.put(tool, "enabled", false)}
+      end)
+      tools = Enum.reduce(allowed, tools, fn name, configs ->
+        Map.update(configs, name, %{"enabled" => true}, &Map.put(&1, "enabled", true))
+      end)
+      Map.put(acc, id, entry |> Map.put("enabled", true)
+        |> Map.put("default_tools_enabled", false) |> Map.put("tools", tools))
+    end)
+    Enum.reduce(servers, %{"apps" => apps}, fn {name, entry}, acc ->
+      true = is_binary(name) and Regex.match?(~r/\A[A-Za-z0-9_-]{1,128}\z/, name)
+      true = is_map(entry) and Enum.any?(["command", "url"], fn key ->
+        is_binary(entry[key]) and entry[key] != "" end)
+      Map.put(acc, "mcp_servers." <> name <> ".enabled", false)
+    end)
+  end
+
+  defp confirm_selected_app_tools(_port, _thread, nil, _context), do: true
+  defp confirm_selected_app_tools(port, thread, expected, context) do
+    with {:ok, %{"apps" => apps, "missingAppIds" => []}} <-
+           read_selected_apps(port, thread, context, 1003),
+         true <- Enum.sort(Enum.map(apps, & &1["id"])) == Enum.sort(Map.keys(expected)) do
+      Enum.all?(apps, fn app ->
+        summaries = app["toolSummaries"]
+        true = is_list(summaries)
+        names = Enum.map(summaries, & &1["name"])
+        true = Enum.all?(names, &is_binary/1) and length(names) == MapSet.size(MapSet.new(names))
+        true = Enum.all?(summaries, &is_boolean(&1["isEnabled"]))
+        enabled = Enum.filter(summaries, &(&1["isEnabled"] === true))
+        Enum.sort(Enum.map(enabled, & &1["name"])) == Enum.sort(Map.fetch!(expected, app["id"])) and
+          Enum.all?(enabled, &(&1["isReadOnly"] === true and is_nil(&1["disabledReason"])))
+      end)
+    else
+      _ -> false
+    end
+  rescue
+    _ -> false
+  end
 
   defp start_turn(
          port,

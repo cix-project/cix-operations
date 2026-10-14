@@ -406,7 +406,7 @@ defmodule SymphonyElixir.Codex.AppServer do
       {:ok, %{"thread" => thread_payload}} ->
         case thread_payload do
           %{"id" => thread_id} ->
-            if confirm_selected_app_tools(port, thread_id, selected_keys, diagnostic_context),
+            if confirm_selected_app_tools(port, thread_id, selected_keys, sdk_config, diagnostic_context),
               do: {:ok, thread_id}, else: {:error, {:selected_app_tools_receiving_unconfirmed, %{receiving: :unconfirmed}}}
           _ -> {:error, {:invalid_thread_payload, thread_payload}}
         end
@@ -509,8 +509,8 @@ defmodule SymphonyElixir.Codex.AppServer do
     end)
   end
 
-  defp confirm_selected_app_tools(_port, _thread, nil, _context), do: true
-  defp confirm_selected_app_tools(port, thread, expected, _context) do
+  defp confirm_selected_app_tools(_port, _thread, nil, _config, _context), do: true
+  defp confirm_selected_app_tools(port, thread, expected, sdk_config, _context) do
     session = %{port: port, thread_id: thread}
     installed = provider_rpc(session, "app/installed", %{"threadId" => thread, "forceRefresh" => true})
     committed = selected_runtime_apps?(installed, expected)
@@ -521,8 +521,9 @@ defmodule SymphonyElixir.Codex.AppServer do
       else
         {:error, :committed_app_snapshot_unconfirmed}
       end
-    confirmed = committed and selected_runtime_tools?(catalog)
-    log_selected_runtime_scope(installed, catalog, expected, confirmed)
+    projection = selected_runtime_tools(catalog, sdk_config)
+    confirmed = committed and projection.confirmed
+    log_selected_runtime_scope(installed, catalog, expected, confirmed, projection)
     confirmed
   rescue
     _ ->
@@ -541,27 +542,119 @@ defmodule SymphonyElixir.Codex.AppServer do
   end
   defp selected_runtime_apps?(_, _), do: false
 
-  defp selected_runtime_tools?({:ok, %{"data" => [server], "nextCursor" => nil}}) do
+  # This is a source-derived policy projection, not an SDK per-tool scope receipt.
+  # The immutable sdk_config is the same object sent in this thread/start request.
+  defp selected_runtime_tools(catalog, sdk_config) do
+    binding = %{
+      proof_kind: "source_derived_policy_projection",
+      thread_start_config_sha256: config_sha256(sdk_config),
+      apps_policy_sha256: config_sha256(sdk_config["apps"])
+    }
+    projection = project_selected_runtime_tools(catalog, sdk_config)
+    Map.merge(binding, projection)
+  rescue
+    _ -> %{confirmed: false, proof_kind: "source_derived_policy_projection",
+           reason: "catalog_or_bound_policy_ambiguous"}
+  end
+
+  defp config_sha256(value),
+    do: :crypto.hash(:sha256, Jason.encode!(value)) |> Base.encode16(case: :lower)
+
+  defp project_selected_runtime_tools(
+         {:ok, %{"data" => [server], "nextCursor" => nil}}, sdk_config) do
     expected = Map.new(for {app, names} <- @selected_app_tools, name <- names, do: {name, app})
-    with true <- server["name"] == "codex_apps" and server["runtimeStatus"] == "connected",
-         true <- is_nil(server["toolsError"]),
-         tools when is_map(tools) <- server["tools"],
-         true <- Enum.sort(Map.keys(tools)) == Enum.sort(Map.keys(expected)) do
-      Enum.all?(tools, fn {name, tool} ->
-        meta = tool["_meta"] || %{}
-        annotations = tool["annotations"] || %{}
-        tool["name"] == name and meta["resource_name"] == name and
-          meta["connector_id"] == Map.fetch!(expected, name) and is_map(meta["_codex_apps"]) and
-          annotations["readOnlyHint"] === true and is_map(tool["inputSchema"]) and
-          tool["inputSchema"]["type"] == "object"
-      end)
-    else
-      _ -> false
+    apps = sdk_config["apps"]
+    true = bound_four_tool_policy?(apps)
+    true = server["name"] == "codex_apps" and server["runtimeStatus"] == "connected"
+    true = is_nil(server["toolsError"])
+    tools = server["tools"]
+    true = is_map(tools)
+
+    # Evaluate every catalog entry. In particular, a different name with an
+    # enabled title fallback must appear in projected and fail exact equality.
+    projected = Enum.reduce(tools, %{}, fn {name, tool}, acc ->
+      true = is_binary(name) and is_map(tool) and tool["name"] == name
+      meta = tool["_meta"]
+      true = is_map(meta) and is_binary(meta["connector_id"]) and meta["connector_id"] != ""
+      true = meta["resource_name"] == name
+      true = is_nil(tool["title"]) or is_binary(tool["title"])
+      if projected_app_tool_enabled?(apps, meta["connector_id"], tool) and
+           projected_model_visible?(meta) do
+        Map.put(acc, name, tool)
+      else
+        acc
+      end
+    end)
+    exact = Enum.sort(Map.keys(projected)) == Enum.sort(Map.keys(expected))
+    identities = Enum.all?(projected, fn {name, tool} ->
+      meta = tool["_meta"]
+      annotations = tool["annotations"] || %{}
+      meta["connector_id"] == Map.get(expected, name) and
+        is_map(meta["_codex_apps"]) and is_map(annotations) and
+        annotations["readOnlyHint"] === true and is_map(tool["inputSchema"]) and
+        tool["inputSchema"]["type"] == "object"
+    end)
+    %{confirmed: exact and identities, bound_policy_confirmed: true,
+      evaluated_tool_count: map_size(tools), projected_tool_count: map_size(projected),
+      projected_extra_count: Enum.count(Map.keys(projected), &(not Map.has_key?(expected, &1))),
+      expected_readonly_identity_confirmed: exact and identities,
+      managed_constraints: "retained_may_further_deny",
+      direct_per_tool_executable_enumeration: false}
+  end
+  defp project_selected_runtime_tools(_, _),
+    do: %{confirmed: false, reason: "same_thread_catalog_unconfirmed"}
+
+  defp bound_four_tool_policy?(apps) when is_map(apps) do
+    defaults = apps["_default"]
+    is_map(defaults) and defaults["enabled"] === false and
+      Enum.all?(apps, fn
+        {"_default", _} -> true
+        {id, entry} ->
+          is_map(entry) and
+            if Map.has_key?(@selected_app_tools, id) do
+              tools = entry["tools"]
+              entry["enabled"] === true and entry["default_tools_enabled"] === false and
+                is_map(tools) and
+                Enum.all?(tools, fn {name, config} ->
+                  is_binary(name) and is_map(config) and is_boolean(config["enabled"])
+                end) and
+                (tools |> Enum.filter(fn {_, config} -> config["enabled"] end)
+                 |> Enum.map(&elem(&1, 0)) |> Enum.sort()) ==
+                  Enum.sort(Map.fetch!(@selected_app_tools, id))
+            else
+              entry["enabled"] === false
+            end
+      end) and
+      Enum.all?(Map.keys(@selected_app_tools), &Map.has_key?(apps, &1))
+  end
+  defp bound_four_tool_policy?(_), do: false
+
+  defp projected_app_tool_enabled?(apps, id, tool) do
+    case Map.get(apps, id) do
+      nil -> false
+      %{"enabled" => false} -> false
+      %{"enabled" => true, "default_tools_enabled" => false, "tools" => tools} ->
+        # SDK AppToolPolicyEvaluator: exact name first, then title; an explicit
+        # false name entry also takes precedence over an enabled title entry.
+        config = Map.get(tools, tool["name"]) || Map.get(tools, tool["title"])
+        case config do
+          nil -> false
+          %{"enabled" => enabled} when is_boolean(enabled) -> enabled
+          _ -> raise "Ambiguous bound tool policy"
+        end
+      _ -> raise "Ambiguous bound app policy"
     end
   end
-  defp selected_runtime_tools?(_), do: false
 
-  defp log_selected_runtime_scope(installed, catalog, expected, confirmed) do
+  defp projected_model_visible?(meta) do
+    visibility = case meta["ui"] do
+      ui when is_map(ui) -> ui["visibility"]
+      _ -> nil
+    end
+    if is_list(visibility), do: Enum.any?(visibility, &(&1 === "model")), else: true
+  end
+
+  defp log_selected_runtime_scope(installed, catalog, expected, confirmed, projection) do
     apps = case installed do {:ok, %{"apps" => items}} when is_list(items) -> items; _ -> [] end
     {servers, closed} = case catalog do
       {:ok, %{"data" => items, "nextCursor" => cursor}} when is_list(items) -> {items, is_nil(cursor)}
@@ -590,7 +683,7 @@ defmodule SymphonyElixir.Codex.AppServer do
       role = Map.fetch!(@selected_app_tools, id) |> hd() |> String.split(".") |> hd()
       %{app: role, matches: length(matches), states: states}
     end)
-    shape = %{confirmed: confirmed, selected_app_states: selected_app_states,
+    shape = %{confirmed: confirmed, policy_projection: projection, selected_app_states: selected_app_states,
       committed_selected_apps: selected_runtime_apps?(installed, expected),
       installed_app_count: length(apps), other_callable_apps: Enum.count(apps, &(not Map.has_key?(expected, &1["id"]) and &1["callable"] === true)),
       server_count: length(servers), pagination_closed: closed, servers: rows}

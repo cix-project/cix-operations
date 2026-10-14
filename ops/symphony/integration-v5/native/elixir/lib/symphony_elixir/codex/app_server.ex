@@ -459,7 +459,7 @@ defmodule SymphonyElixir.Codex.AppServer do
         terminal = qualified |> String.split(".") |> List.last()
         [tool] = Enum.filter(summaries, &(&1["name"] in [qualified, terminal]))
         true = tool["isReadOnly"] === true
-        tool["name"]
+        qualified
       end)
       {app["id"], keys}
     end)
@@ -580,7 +580,18 @@ defmodule SymphonyElixir.Codex.AppServer do
       %{known_server: server["name"] == "codex_apps", connected: server["runtimeStatus"] == "connected",
         tools_error_present: not is_nil(server["toolsError"]), tool_count: map_size(tools), selected: selected}
     end)
-    shape = %{confirmed: confirmed, committed_selected_apps: selected_runtime_apps?(installed, expected),
+    selected_app_states = Enum.map(Enum.sort(Map.keys(expected)), fn id ->
+      matches = Enum.filter(apps, &(&1["id"] == id))
+      states = Enum.map(Enum.take(matches, 1), fn app ->
+        %{enabled_present: Map.has_key?(app, "enabled"), callable_present: Map.has_key?(app, "callable"),
+          enabled: if(is_boolean(app["enabled"]), do: app["enabled"], else: "invalid"),
+          callable: if(is_boolean(app["callable"]), do: app["callable"], else: "invalid")}
+      end)
+      role = Map.fetch!(@selected_app_tools, id) |> hd() |> String.split(".") |> hd()
+      %{app: role, matches: length(matches), states: states}
+    end)
+    shape = %{confirmed: confirmed, selected_app_states: selected_app_states,
+      committed_selected_apps: selected_runtime_apps?(installed, expected),
       installed_app_count: length(apps), other_callable_apps: Enum.count(apps, &(not Map.has_key?(expected, &1["id"]) and &1["callable"] === true)),
       server_count: length(servers), pagination_closed: closed, servers: rows}
     text = Jason.encode!(shape)

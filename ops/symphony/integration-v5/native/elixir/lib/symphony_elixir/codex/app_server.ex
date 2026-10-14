@@ -510,64 +510,83 @@ defmodule SymphonyElixir.Codex.AppServer do
   end
 
   defp confirm_selected_app_tools(_port, _thread, nil, _context), do: true
-  defp confirm_selected_app_tools(port, thread, expected, context) do
-    reply = read_selected_apps(port, thread, context, 1003)
-    confirmed =
-      with {:ok, %{"apps" => apps, "missingAppIds" => []}} <- reply,
-           true <- Enum.sort(Enum.map(apps, & &1["id"])) == Enum.sort(Map.keys(expected)) do
-        Enum.all?(apps, fn app ->
-          summaries = app["toolSummaries"]
-          true = is_list(summaries)
-          names = Enum.map(summaries, & &1["name"])
-          true = Enum.all?(names, &is_binary/1) and length(names) == MapSet.size(MapSet.new(names))
-          # The pinned AppToolSummary schema defaults an absent isEnabled to true.
-          true = Enum.all?(summaries, &is_boolean(Map.get(&1, "isEnabled", true)))
-          enabled = Enum.filter(summaries, &(Map.get(&1, "isEnabled", true) === true))
-          Enum.sort(Enum.map(enabled, & &1["name"])) == Enum.sort(Map.fetch!(expected, app["id"])) and
-            Enum.all?(enabled, &(&1["isReadOnly"] === true and is_nil(&1["disabledReason"])))
-        end)
+  defp confirm_selected_app_tools(port, thread, expected, _context) do
+    session = %{port: port, thread_id: thread}
+    installed = provider_rpc(session, "app/installed", %{"threadId" => thread, "forceRefresh" => true})
+    committed = selected_runtime_apps?(installed, expected)
+    catalog =
+      if committed do
+        provider_rpc(session, "mcpServerStatus/list",
+          %{"threadId" => thread, "serverName" => "codex_apps", "detail" => "full", "limit" => 1})
       else
-        _ -> false
+        {:error, :committed_app_snapshot_unconfirmed}
       end
-    log_selected_app_scope(reply, expected, confirmed)
+    confirmed = committed and selected_runtime_tools?(catalog)
+    log_selected_runtime_scope(installed, catalog, expected, confirmed)
     confirmed
   rescue
     _ ->
-      Logger.warning("Selected owned-thread app scope shape invalid; launch held")
+      Logger.warning("Selected owned-thread runtime scope shape invalid; launch held")
       false
   end
 
-  defp log_selected_app_scope({:ok, %{"apps" => apps, "missingAppIds" => missing}}, expected, confirmed)
-       when is_list(apps) and is_list(missing) do
-    rows = Enum.map(Enum.take(apps, 3), fn app ->
-      tools = app["toolSummaries"] || []
-      true = is_list(tools)
-      known = Map.get(expected, app["id"], [])
-      selected = Enum.map(known, fn name ->
-        matches = Enum.filter(tools, &(&1["name"] == name))
-        flags = Enum.map(Enum.take(matches, 1), fn tool ->
-          enabled = Map.get(tool, "isEnabled", true)
-          %{enabled_present: Map.has_key?(tool, "isEnabled"),
-            enabled: if(is_boolean(enabled), do: enabled, else: "invalid"),
-            readonly: tool["isReadOnly"] === true,
-            disabled_reason_present: not is_nil(tool["disabledReason"])}
-        end)
-        %{name: name, matches: length(matches), flags: flags}
+  defp selected_runtime_apps?({:ok, %{"apps" => apps}}, expected) when is_list(apps) do
+    ids = Enum.map(apps, & &1["id"])
+    true = Enum.all?(ids, &is_binary/1) and length(ids) == MapSet.size(MapSet.new(ids))
+    true = Enum.all?(apps, &(is_boolean(&1["enabled"]) and is_boolean(&1["callable"])))
+    Enum.all?(Map.keys(expected), fn id ->
+      Enum.count(apps, &(&1["id"] == id and &1["enabled"] === true and &1["callable"] === true)) == 1
+    end) and
+      Enum.all?(apps, &(Map.has_key?(expected, &1["id"]) or &1["callable"] === false))
+  end
+  defp selected_runtime_apps?(_, _), do: false
+
+  defp selected_runtime_tools?({:ok, %{"data" => [server], "nextCursor" => nil}}) do
+    expected = Map.new(for {app, names} <- @selected_app_tools, name <- names, do: {name, app})
+    with true <- server["name"] == "codex_apps" and server["runtimeStatus"] == "connected",
+         true <- is_nil(server["toolsError"]),
+         tools when is_map(tools) <- server["tools"],
+         true <- Enum.sort(Map.keys(tools)) == Enum.sort(Map.keys(expected)) do
+      Enum.all?(tools, fn {name, tool} ->
+        meta = tool["_meta"] || %{}
+        annotations = tool["annotations"] || %{}
+        tool["name"] == name and meta["resource_name"] == name and
+          meta["connector_id"] == Map.fetch!(expected, name) and is_map(meta["_codex_apps"]) and
+          annotations["readOnlyHint"] === true and is_map(tool["inputSchema"]) and
+          tool["inputSchema"]["type"] == "object"
       end)
-      %{expected_app: Map.has_key?(expected, app["id"]), tool_count: length(tools),
-        explicit_enabled: Enum.count(tools, &(&1["isEnabled"] === true)),
-        explicit_disabled: Enum.count(tools, &(&1["isEnabled"] === false)),
-        absent_enabled: Enum.count(tools, &(not Map.has_key?(&1, "isEnabled"))),
-        invalid_enabled: Enum.count(tools, &(not is_boolean(Map.get(&1, "isEnabled", true)))),
-        selected: selected}
+    else
+      _ -> false
+    end
+  end
+  defp selected_runtime_tools?(_), do: false
+
+  defp log_selected_runtime_scope(installed, catalog, expected, confirmed) do
+    apps = case installed do {:ok, %{"apps" => items}} when is_list(items) -> items; _ -> [] end
+    {servers, closed} = case catalog do
+      {:ok, %{"data" => items, "nextCursor" => cursor}} when is_list(items) -> {items, is_nil(cursor)}
+      _ -> {[], false}
+    end
+    rows = Enum.map(Enum.take(servers, 2), fn server ->
+      tools = if is_map(server["tools"]), do: server["tools"], else: %{}
+      selected = Enum.map(Enum.sort(Enum.flat_map(Map.values(@selected_app_tools), & &1)), fn name ->
+        tool = Map.get(tools, name, %{})
+        meta = tool["_meta"] || %{}
+        annotations = tool["annotations"] || %{}
+        %{name: name, present: Map.has_key?(tools, name), literal_name_join: tool["name"] == name and meta["resource_name"] == name,
+          known_app_join: Map.has_key?(expected, meta["connector_id"]),
+          readonly: annotations["readOnlyHint"] === true}
+      end)
+      %{known_server: server["name"] == "codex_apps", connected: server["runtimeStatus"] == "connected",
+        tools_error_present: not is_nil(server["toolsError"]), tool_count: map_size(tools), selected: selected}
     end)
-    shape = %{confirmed: confirmed, app_count: length(apps), missing_app_count: length(missing), apps: rows}
+    shape = %{confirmed: confirmed, committed_selected_apps: selected_runtime_apps?(installed, expected),
+      installed_app_count: length(apps), other_callable_apps: Enum.count(apps, &(not Map.has_key?(expected, &1["id"]) and &1["callable"] === true)),
+      server_count: length(servers), pagination_closed: closed, servers: rows}
     text = Jason.encode!(shape)
     true = byte_size(text) <= 4096
-    Logger.info("Selected owned-thread app scope: " <> text)
+    Logger.info("Selected owned-thread runtime scope: " <> text)
   end
-  defp log_selected_app_scope(_reply, _expected, _confirmed),
-    do: Logger.warning("Selected owned-thread app scope response unavailable; launch held")
 
   defp start_turn(
          port,

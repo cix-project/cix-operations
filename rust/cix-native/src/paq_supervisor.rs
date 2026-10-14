@@ -1239,7 +1239,7 @@ mod tests {
     fn escaped_continuous_writer_cannot_hold_cleanup_join() {
         let mut fixture = process_group_fixture(
             "group-escaped-writer",
-            "/usr/bin/setsid /bin/sh -c 'while :; do printf x >&2; done' &\nwriter=$!\nprintf '%s\\n' \"$writer\" > \"${0%/*}/writer\"\nwait \"$sleeper\"",
+            "/usr/bin/setsid /bin/sh -c 'printf \"%s\\n\" \"$$\" > \"$1\"; while :; do printf x >&2; done' escaped-writer \"${0%/*}/writer\" &\nwait \"$sleeper\"",
         );
         let cancellation = Arc::new(AtomicBool::new(false));
         fixture.request.cancellation = Some(cancellation.clone());

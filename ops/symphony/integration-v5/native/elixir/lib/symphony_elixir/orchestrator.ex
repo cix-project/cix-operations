@@ -1466,7 +1466,8 @@ defmodule SymphonyElixir.Orchestrator do
          active_states,
          terminal_states
        ) do
-    candidate_issue?(issue, active_states, terminal_states) and
+    admission_allowed?(issue) and
+      candidate_issue?(issue, active_states, terminal_states) and
       selected_bootstrap_start?(issue, state) and
       !MapSet.member?(claimed, issue.id) and
       !Map.has_key?(running, issue.id) and

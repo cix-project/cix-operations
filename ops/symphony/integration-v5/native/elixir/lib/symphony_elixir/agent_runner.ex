@@ -705,7 +705,7 @@ defmodule SymphonyElixir.ExistingLauncherBinding do
 
   def phase_current?(binding, plan) do
     with true <- binding.plan == plan,
-         {:ok, current} <- SymphonyElixir.ExistingLauncherPlan.current_template(binding.config, binding.issue),
+         {:ok, current} <- SymphonyElixir.ExistingLauncherPlan.current_issued_template(binding.config, binding.issue),
          true <- Enum.all?(~w(phase_id allocation_id expires_epoch_ms cpu_max memory_max swap_max pids_max launcher_sha256 executable_sha256),
                             &(Map.has_key?(plan, &1) and current[&1] == plan[&1])),
          true <- System.system_time(:millisecond) < plan["expires_epoch_ms"] do

@@ -196,11 +196,11 @@ defmodule SymphonyElixir.Orchestrator do
   def handle_call({:native_job_plan, issue_id, generation, owner}, _from, state) do
     reply =
       with true <- MapSet.member?(state.claimed, issue_id),
-           %{pid: ^owner, native_claim_id: claim, issue: issue} <- state.running[issue_id],
+           %{pid: ^owner, native_claim_id: claim, issue: issue} = entry <- state.running[issue_id],
            true <- is_pid(owner) && Process.alive?(owner),
            true <- is_binary(generation) && Regex.match?(~r/\A[0-9a-f]{32}\z/, generation),
            config when is_map(config) <- Application.get_env(:symphony_elixir, :native_job_backend),
-           {:ok, template} <- SymphonyElixir.ExistingLauncherPlan.current_template(config, issue),
+           {:ok, template} <- current_native_template(config, issue, entry, generation),
            plan <- template
              |> Map.put("issue_id", issue_id)
              |> Map.put("generation", generation)
@@ -209,12 +209,32 @@ defmodule SymphonyElixir.Orchestrator do
            frozen <- if(issue_id == "32f25387-085c-43f2-99ad-dba4ff28692c",
            do: Map.put(plan["frozen_receiver_binding"], "producer_generation", generation),
            else: get_in(state.completion_held, ["32f25387-085c-43f2-99ad-dba4ff28692c", :job_context, :frozen_receiver_binding])),
-           {:ok, frozen} <- SymphonyElixir.ReceiverInputBinding.prepare(frozen) do
-        {:ok, Map.put(plan, "frozen_receiver_binding", frozen)}
+           {:ok, frozen} <- SymphonyElixir.ReceiverInputBinding.prepare(frozen),
+           plan <- Map.put(plan, "frozen_receiver_binding", frozen),
+           true <- is_nil(entry[:job_context]) or
+                   get_in(entry, [:job_context, :binding, :plan]) == plan do
+        {:ok, plan}
       else
         why -> {:error, {:actual_manager_plan_unconfirmed, why}}
       end
     {:reply, reply, state}
+  end
+
+  # A retained actual generation already has its authenticated receiver freeze.
+  # Reconstruct against current issued controls and exact current owner state;
+  # whole-plan equality above rejects stale or substituted receiving/claims.
+  defp current_native_template(config, issue, entry, generation) do
+    case Map.get(entry, :job_context) do
+      nil -> SymphonyElixir.ExistingLauncherPlan.current_template(config, issue)
+      %{generation: ^generation, binding: %{plan: retained}} ->
+        with {:ok, issued} <- SymphonyElixir.ExistingLauncherPlan.current_issued_template(config, issue),
+             true <- is_map(retained["frozen_receiver_binding"]) do
+          {:ok, Map.put(issued, "frozen_receiver_binding", retained["frozen_receiver_binding"])}
+        else
+          why -> {:error, {:registered_plan_not_current, why}}
+        end
+      _ -> {:error, :registered_generation_changed}
+    end
   end
 
   @doc false
@@ -2803,7 +2823,22 @@ defmodule SymphonyElixir.ExistingLauncherPlan do
   def resolve(_, _), do: {:error, :actual_worker_owner_unsupplied}
 
   @spec current_template(map(), map()) :: {:ok, map()} | {:error, term()}
-  def current_template(config, %{id: id} = issue) when id in [@producer, @review] do
+  def current_template(config, issue) do
+    with {:ok, issued} <- current_issued_template(config, issue),
+         {:ok, phase_bytes} <- File.read(config.phase_path),
+         true <- digest(phase_bytes) == config.phase_sha256,
+         {:ok, phase} <- Jason.decode(phase_bytes),
+         {:ok, frozen} <- SymphonyElixir.LinearCompletionProvider.freeze_receiver(issued, phase, issued["expires_epoch_ms"]) do
+      {:ok, Map.put(issued, "frozen_receiver_binding", frozen)}
+    else
+      why -> {:error, {:actual_receiver_freeze_unconfirmed, why}}
+    end
+  rescue
+    _ -> {:error, :actual_receiver_freeze_unreadable}
+  end
+
+  @spec current_issued_template(map(), map()) :: {:ok, map()} | {:error, term()}
+  def current_issued_template(config, %{id: id} = issue) when id in [@producer, @review] do
     role = if id == @producer, do: "engineering", else: "review"
     with true <- role in issue.labels,
          {:ok, boot} <- File.read("/proc/sys/kernel/random/boot_id"),
@@ -2838,16 +2873,15 @@ defmodule SymphonyElixir.ExistingLauncherPlan do
                  template["swap_max"] == "536870912" &&
                  template["pids_max"] == "128",
          true <- is_map(template["frozen_receiver_binding"]),
-         true <- template["phase_sha256"] == config.phase_sha256,
-         {:ok, frozen} <- SymphonyElixir.LinearCompletionProvider.freeze_receiver(template, phase, expires) do
-      {:ok, template |> Map.put("expires_epoch_ms", expires) |> Map.put("frozen_receiver_binding", frozen)}
+         true <- template["phase_sha256"] == config.phase_sha256 do
+      {:ok, Map.put(template, "expires_epoch_ms", expires)}
     else
       why -> {:error, {:issued_selected_plan_not_current, why}}
     end
   rescue
     _ -> {:error, :issued_selected_plan_unreadable}
   end
-  def current_template(_, _), do: {:error, :issue_not_in_selected_bootstrap}
+  def current_issued_template(_, _), do: {:error, :issue_not_in_selected_bootstrap}
 
   defp digest(bytes), do: :crypto.hash(:sha256, bytes) |> Base.encode16(case: :lower)
 end

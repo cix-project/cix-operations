@@ -76,9 +76,14 @@ Engineering resolves findings on this ticket. Update the same review record
 for affected corrections; no routine second reviewer or whole-product check.
 Do not claim yourself as the independent reviewer of your implementation.
 
-Create a PR to private cix-project/cix-operations main. Only the nominated
+Use the selected vanilla Gitflow task kind: ordinary feature/bugfix work starts
+from develop and targets develop; release work starts from develop and targets
+main; explicit hotfix work starts from the selected accepted released-main commit
+and targets main. The initializer defaults to feature. Release and hotfix kinds
+must be selected explicitly, and hotfix requires the exact released-main SHA.
+Create the PR to that recorded target in private cix-project/cix-operations. Only the nominated
 integration executor performs the merge critical section. It must verify the
-reviewed candidate and current main base, refresh affected ticket checks after
+reviewed candidate and current target-branch base, refresh affected ticket checks after
 base advancement, and bind acceptance to the actual merged tree. Material
 conflict resolution returns to engineering and affected Quinn review. No stale
 PASS, force push, administrator bypass or concurrent merge writer. GitHub
@@ -125,10 +130,13 @@ Existing role contracts (ordinary workflow context):
 - Luca: layout manager; practical, visually attentive, concise; accepted-version layout with visual/usability evidence and separate publication authority. Standing expert 01a10bd3-d92a-7e41-97c3-6db4b98eb1f9.
 Read repo/AGENTS.md; work in repo/. Preserve existing scope/custody and current branch. Retain declared evidence outside disposable workspace and verify the existing custody receipt BEFORE terminal transition.
 
-Source availability: each NEW workspace fetches the accepted private repository's
-main once, pins that response's commit/tree, and records .cix-source.json outside
-repo/. The local mirror is only an object seed. Failed authentication, network or
-missing main prevents setup; no stale mirror/receipt/public-repo fallback exists.
+Source availability: each NEW workspace fetches the selected source ref once:
+develop for feature/bugfix and release work, main for an explicit hotfix. It pins
+that response's commit/tree and records the selected kind and PR target in
+.cix-source.json outside repo/. A hotfix also requires the fetched main commit to
+equal its selected accepted released-main SHA. The local mirror is only an object
+seed. Failed authentication, network, a missing selected ref or a mismatched
+hotfix pin prevents setup; no stale mirror/other-branch/receipt/public-repo fallback exists.
 The canonical mirror identifies the fixed HTTPS private repository; freshness uses
 its fixed SSH transport git@github.com:cix-project/cix-operations.git, with strict
 host-key verification, BatchMode, bounded timeout and no desktop SSH agent. No

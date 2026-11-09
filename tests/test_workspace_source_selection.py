@@ -28,15 +28,19 @@ class SourceSelectionTests(unittest.TestCase):
         git("-C", self.author, "config", "user.email", "fixture@example.invalid")
         git("-C", self.author, "config", "user.name", "fixture")
         git("-C", self.author, "remote", "add", "origin", self.remote)
-        self.first = self.advance("first")
+        self.main_first = self.advance("released-first", branch="main")
+        git("-C", self.author, "checkout", "-b", "develop")
+        self.first = self.advance("develop-first")
         self.mirror = self.root / "mirror"
         git("clone", "--branch", "main", self.remote, self.mirror)
 
-    def advance(self, content):
+    def advance(self, content, branch="develop"):
+        if git("-C", self.author, "branch", "--show-current") != branch:
+            git("-C", self.author, "checkout", branch)
         (self.author / "work.txt").write_text(content)
         git("-C", self.author, "add", "work.txt")
         git("-C", self.author, "commit", "-m", content)
-        git("-C", self.author, "push", "origin", "main")
+        git("-C", self.author, "push", "origin", branch)
         return git("-C", self.author, "rev-parse", "HEAD")
 
     def workspace(self, number):
@@ -44,18 +48,21 @@ class SourceSelectionTests(unittest.TestCase):
         p.mkdir()
         return p
 
-    def init(self, workspace):
-        source.prepare("init", workspace, self.mirror, str(self.remote))
+    def init(self, workspace, kind="feature", released_main=None):
+        source.prepare("init", workspace, self.mirror, str(self.remote), kind, released_main)
         return json.loads((workspace / source.PROVENANCE).read_text())
 
-    def test_new_workspace_uses_advanced_main_not_stale_mirror(self):
+    def test_feature_uses_advanced_develop_not_main_or_stale_mirror(self):
         old = self.init(self.workspace(1))
         latest = self.advance("second")
         new = self.init(self.workspace(2))
         self.assertEqual(old["commit"], self.first)
         self.assertEqual(new["commit"], latest)
-        self.assertEqual(git("-C", self.mirror, "rev-parse", "HEAD"), self.first)
-        self.assertEqual(new["ref"], "refs/heads/main")
+        self.assertNotEqual(new["commit"], self.main_first)
+        self.assertEqual(git("-C", self.mirror, "rev-parse", "HEAD"), self.main_first)
+        self.assertEqual(new["ref"], "refs/heads/develop")
+        self.assertEqual(new["kind"], "feature")
+        self.assertEqual(new["pr_target"], "develop")
         self.assertEqual(new["repository"], str(self.remote))
 
     def test_advance_after_fetch_keeps_captured_snapshot(self):
@@ -146,13 +153,74 @@ class SourceSelectionTests(unittest.TestCase):
                 self.assertEqual((w / "repo/work.txt").read_text(), "retain dirty")
                 self.assertEqual(git("-C", w / "repo", "remote", "get-url", "origin"), str(self.root / "wrong.git"))
 
-    def test_missing_main_does_not_use_another_branch(self):
-        git("--git-dir", self.remote, "update-ref", "refs/heads/other", self.first)
-        git("--git-dir", self.remote, "update-ref", "-d", "refs/heads/main")
+    def test_missing_develop_does_not_fall_back_to_main(self):
+        git("--git-dir", self.remote, "update-ref", "-d", "refs/heads/develop")
         w = self.workspace(8)
         with self.assertRaises(RuntimeError):
             self.init(w)
         self.assertFalse((w / source.PROVENANCE).exists())
+        self.assertEqual(git("--git-dir", self.remote, "rev-parse", "main"), self.main_first)
+
+    def test_release_uses_develop_with_main_pr_target(self):
+        latest = self.advance("release-candidate")
+        record = self.init(self.workspace(14), kind="release")
+        self.assertEqual(record["commit"], latest)
+        self.assertNotEqual(record["commit"], self.main_first)
+        self.assertEqual(record["ref"], "refs/heads/develop")
+        self.assertEqual(record["kind"], "release")
+        self.assertEqual(record["pr_target"], "main")
+
+    def test_hotfix_uses_exact_accepted_main(self):
+        record = self.init(self.workspace(15), kind="hotfix", released_main=self.main_first)
+        self.assertEqual(record["commit"], self.main_first)
+        self.assertNotEqual(record["commit"], self.first)
+        self.assertEqual(record["ref"], "refs/heads/main")
+        self.assertEqual(record["kind"], "hotfix")
+        self.assertEqual(record["pr_target"], "main")
+
+    def test_hotfix_requires_valid_selected_release_before_clone(self):
+        for number, pin in enumerate((None, "main", "f" * 39), 16):
+            with self.subTest(pin=pin):
+                w = self.workspace(number)
+                with self.assertRaises(RuntimeError):
+                    self.init(w, kind="hotfix", released_main=pin)
+                self.assertEqual(list(w.iterdir()), [])
+
+    def test_changed_main_rejects_old_hotfix_pin_without_fallback(self):
+        latest = self.advance("new-release", branch="main")
+        w = self.workspace(19)
+        with self.assertRaises(RuntimeError):
+            self.init(w, kind="hotfix", released_main=self.main_first)
+        self.assertFalse((w / source.PROVENANCE).exists())
+        self.assertEqual(git("-C", w / "repo", "rev-parse", "refs/cix/resolved-source"), latest)
+        with self.assertRaises(AssertionError):
+            self.init(w, kind="hotfix", released_main=latest)
+
+    def test_missing_main_hotfix_does_not_fall_back_to_develop(self):
+        git("--git-dir", self.remote, "update-ref", "-d", "refs/heads/main")
+        w = self.workspace(20)
+        with self.assertRaises(RuntimeError):
+            self.init(w, kind="hotfix", released_main=self.main_first)
+        self.assertFalse((w / source.PROVENANCE).exists())
+        self.assertEqual(git("--git-dir", self.remote, "rev-parse", "develop"), self.first)
+
+    def test_unknown_task_kind_rejected_before_clone(self):
+        w = self.workspace(21)
+        with self.assertRaises(RuntimeError):
+            self.init(w, kind="unknown")
+        self.assertEqual(list(w.iterdir()), [])
+
+    def test_legacy_main_provenance_remains_unchanged_on_resume(self):
+        w = self.workspace(22)
+        record = self.init(w, kind="hotfix", released_main=self.main_first)
+        del record["kind"]
+        del record["pr_target"]
+        (w / source.PROVENANCE).write_text(json.dumps(record))
+        before = (w / source.PROVENANCE).read_bytes()
+        self.remote.rename(self.root / "unavailable")
+        self.assertEqual(source.prepare("verify", w, self.mirror, str(self.remote)), "workspace resume preserved")
+        self.assertEqual((w / source.PROVENANCE).read_bytes(), before)
+        self.assertEqual(git("-C", w / "repo", "rev-parse", "HEAD"), self.main_first)
 
 
 if __name__ == "__main__":

@@ -1,3 +1,19 @@
+# Shared UIF worker directions
+
+Read [the shared policy](docs/agents/uif-worker-policy.md) and
+[its manifest](docs/agents/uif-worker-policy.json) at every startup.
+Preserve the project-specific contracts below.
+
+## Fixed operating role
+
+This repository belongs to the CIX dedicated project role. Read the fixed project agents and general Cloud role
+section in the local shared worker policy at startup and pass its version/hash to
+children. Project cloud Git, CPU and storage are independent of Foo; optional MCP
+execution must bind the correct host, project, worktree and branch. The general
+Cloud role has no Git configuration or repository binding. Additional Foo Codex sessions require
+restored allowance and current ownership checks. These are operating requirements,
+not proof of provisioning, availability or universal adoption.
+
 # Current consolidation scope — custodian review draft
 
 The existing private cix-project/cix-operations main will contain operational and R&D source. Product source is pinned at 2212daa2f4fc44d123194dcef1e8734132bf8345; existing operations content is pinned at b9902c963abed1bd4b6bcfa9db28f27ad0c22169. Corpora, generated builds and historical execution outputs remain external. The integration custodian owns application and exact integrated pre-merge qualification. This draft grants no service activation, remote mutation, messaging, credential, scheduler or publication authority. Current direct user instructions take precedence over the preserved historical contracts below.
@@ -353,3 +369,4 @@ private review branch research/silesia-competitive. Keep Actions disabled and
 verify remote SHA. Do not expose partial files or silently hold completed work.
 
 Moderate-scale decision update: read docs/research/2026-09-30-wikipedia-structure/moderate/plan.json. Test unchanged A/B/C/D at 4 MiB on three fixed development regions with pinned PAQv216 -4 AVX2. Tiny-region losses alone do not reject reuse mechanisms. Four jobs maximum, distinct physical cores, 3GB each, swap disabled, shared encode/decode ceiling1200s predeclared. No holdout or full-enwik9 launch. Report every candidate complete size before selection.
+

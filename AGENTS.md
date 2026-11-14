@@ -21,6 +21,11 @@ product, scheduling and user-direction records are preserved unchanged in
 The historical label records provenance; it does not supersede constraints that
 still apply. Moving that record does not release any benchmark, publication,
 repository activation, Actions, denied-operation or specific issue hold.
+Preserve actual running CIX work and existing authorized capacity while the
+current operating plan and realization are reconciled. Historical pause wording
+is not a fresh instruction to pause active CIX. Establish current state and
+applicable controls from current user directions and live evidence; this
+documentation update performs no launcher installation, restart or state change.
 
 ## Required preserved-contract lookup
 

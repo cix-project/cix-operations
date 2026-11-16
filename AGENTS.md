@@ -4,7 +4,7 @@ This private repository belongs to the CIX role's private operations surface.
 When the UIF maintenance lane is selected, read the
 [environment-policy reference](docs/agents/uif-worker-policy.md)
 and [profile reference manifest](docs/agents/uif-worker-policy.json), then load
-the actual environment-owned policy 2.0.0 bundle. Acknowledge its version,
+the actual environment-owned policy 2.0.1 bundle. Acknowledge its version,
 digest, source revision and selected executor at startup and handoff.
 
 Project cloud resources remain independent of Foo. Foo Codex, Foo MCP user and

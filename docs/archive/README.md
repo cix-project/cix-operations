@@ -10,6 +10,7 @@ permission, runtime state or repeatable action.
 | Location | Purpose |
 | --- | --- |
 | `operations-pre-consolidation-2026-12-15/` | Dated operations reports and the prior top-level README, retained unchanged during the current-documentation consolidation. |
+| `support-evidence-2026-12-15/` | Source-only support observations and provenance records. |
 | `../agents/history/` | Preserved policy and product-contract sources required by the repository entrypoint. |
 | `../../snapshots/` | Byte-bound baseline snapshots. |
 | `../../ops/symphony/archive/` | Retained Symphony custody material. |
@@ -18,3 +19,8 @@ Read an archived record through the current repository entrypoint and only for
 the explicitly applicable provenance question. Never execute archived scripts,
 reactivate a historical workflow, or use a prior record as a substitute for a
 current Linear decision.
+
+The retained pre-consolidation README contains its original relative reference
+to `docs/research/2026-09-28-local.md`. That source is not part of this
+operations checkout. Use [current operations](../current-operations.md), the
+current Linear issue and the selected product source for an active question.

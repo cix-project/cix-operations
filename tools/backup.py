@@ -22,7 +22,7 @@ def safe_relative(name):
 def selected_files(root):
     names = ['README.md', 'AGENTS.md']
     for directory, extension in [('docs', '*.md'), ('data', '*.json'), ('tools', '*.py')]:
-        names.extend(str(p.relative_to(root)) for p in (root / directory).glob(extension))
+        names.extend(str(p.relative_to(root)) for p in (root / directory).rglob(extension))
     return sorted(set(names))
 
 def create(root, destination):

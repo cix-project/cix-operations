@@ -17,8 +17,12 @@ class BackupTests(unittest.TestCase):
         self.restore = Path(self.tmp.name) / 'restore'
 
     def test_roundtrip_and_no_overwrite(self):
+        archived = self.root / 'docs' / 'archive' / 'receipt.md'
+        archived.parent.mkdir(parents=True)
+        archived.write_text('Retained evidence.\n')
         b.create(self.root, self.backup); b.restore(self.backup, self.restore)
         self.assertEqual((self.restore/'README.md').read_text(), 'CIX\n')
+        self.assertEqual((self.restore/'docs/archive/receipt.md').read_text(), 'Retained evidence.\n')
         self.assertEqual(self.restore.stat().st_mode & 0o777, 0o700)
         with self.assertRaises(ValueError): b.restore(self.backup, self.restore)
         with self.assertRaises(ValueError): b.create(self.root, self.backup)

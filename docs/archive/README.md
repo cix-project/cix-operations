@@ -24,3 +24,5 @@ The retained pre-consolidation README contains its original relative reference
 to `docs/research/2026-09-28-local.md`. That source is not part of this
 operations checkout. Use [current operations](../current-operations.md), the
 current Linear issue and the selected product source for an active question.
+
+- [Squash host observations](https://github.com/cix-project/cix-operations/blob/bc86bcdbc56c9f09d6aab6693a736e8f1a78d43b/squash/README.md) apply only to the recorded host and library.

@@ -35,18 +35,14 @@ backpressure through its splice callbacks. Test dataset fixtures used to
 validate the plugin are correctness inputs only. Compression data comparisons
 remain restricted to Silesia.
 
-## Current host status
+## ABI and SDK qualification
 
-The current source release is
-`d66739120c40fc409f2bf011b165389fc1062c2b`. Its library is byte-identical to the
-frozen `d5e7d4ba` candidate which passed fresh-process level-1 partial-read/write
-callbacks, exact restoration and read/write/truncation/invalid-level errors.
-See [current ABI evidence](../docs/research/2026-10-02-fast-opportunity/native-release-validation.json)
-and [release attestation](../docs/research/2026-10-02-fast-opportunity/release-build-attestation.json).
-The checked-in host library is `dist/libcix_native.so`; its binary identity is
-in `dist/native-release.json`.
+Verify the exact host library against its release manifest before testing.
+Use fresh processes for level-1 partial reads and writes, exact restoration,
+read and write errors, truncation and invalid levels. Require the Squash 0.8
+development SDK and record a successful build and load before claiming plugin
+support. A library check alone cannot establish that the shim loads.
 
-The Squash 0.8 development SDK is absent on this host, so the shim/plugin has
-not been built or loaded. The ABI uses one worker, whereas the ordinary CLI
-defaults to up to four block workers. Both share the effort-dependent default
-block size and selector. Measurements must record the worker difference.
+Record worker counts in every comparison. The ABI uses one worker and the
+ordinary CLI defaults to up to four block workers. Both share the effort-dependent
+default block size and selector. Keep measurements restricted to Silesia.

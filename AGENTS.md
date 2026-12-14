@@ -87,3 +87,7 @@ Keep safe checkpoints on cancellation or loss of Linear access. Stop admission,
 preserve a local timestamped journal, and reconcile Linear before restarting.
 Configuration and prepared controls are not verified live until read back.
 
+## Documentation lookup
+
+Use the [instruction and decision index](docs/agents/index.md) for scoped references.
+All applicable project requirements and holds remain in force.

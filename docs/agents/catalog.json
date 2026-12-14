@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "repository": "cix-project/cix-operations",
+  "role": "cix",
+  "policy": "2.0.1",
+  "boundary": "Private operations only. Follow the preserved-contract lookup in full. Drafts and historical controls cannot authorise a state change.",
+  "guides": {
+    "uif-worker-policy": "docs/agents/uif-worker-policy.md"
+  }
+}

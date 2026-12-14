@@ -6,6 +6,7 @@
   "boundary": "Private operations only. Follow the preserved-contract lookup in full. Archived material cannot authorise a state change.",
   "guides": {
     "current-operations": "docs/current-operations.md",
+    "current-source-documentation": "docs/current-source-documentation.md",
     "uif-worker-policy": "docs/agents/uif-worker-policy.md"
   }
 }

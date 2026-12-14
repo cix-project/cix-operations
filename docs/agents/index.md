@@ -13,4 +13,5 @@ Use the linked sources for scope, exceptions and approval requirements.
 - [CIX operations agent entrypoint](../../AGENTS.md) — read first
 - [CIX operations](../../README.md) — orientation
 - [Current operations](../../docs/current-operations.md) — consult for scope
+- [Source-bound documentation](../../docs/current-source-documentation.md) — consult for scope
 - [CIX operations execution-environment policy reference](../../docs/agents/uif-worker-policy.md) — consult for scope

@@ -31,8 +31,8 @@ substitute authority or a fabricated status.
 
 Active documentation describes a present interface, current constraint or
 repeatable source procedure. Qualification, installation, execution and release
-evidence remain separate claims. Put dated reports, snapshots, superseded
-instructions and original receipts in [the archive](archive/README.md). Link
+evidence remain separate claims. Put dated reports, non-active instructions and
+original receipts in [the archive](archive/README.md). Link
 to an archive item only when its provenance is necessary to interpret a current
 constraint.
 
@@ -40,3 +40,11 @@ Use [the instruction index](agents/index.md) for repository-level discovery.
 Read nested instructions before changing a nested component. Preserve vendor
 notices, compatibility documentation, test fixtures and format specifications
 where they describe supported source behaviour.
+
+## Source-bound documentation
+
+Some active paths contain compatibility identifiers, exact retained receipts or
+validation limits because those values define a source interface or a
+reproducible qualification boundary. Their presence does not establish an
+operation as current. [Source-bound documentation](current-source-documentation.md)
+lists the limited categories that remain beside active source.

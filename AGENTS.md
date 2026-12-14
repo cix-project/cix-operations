@@ -38,9 +38,9 @@ applicable sections in the preserved contract:
   integrated RC**, including the referenced 55-item requirements and selected
   source/codec/license/qualification contracts.
 - Benchmarks, datasets, resource scheduling or publication: those same controlling
-  sections and the original named programme's stop/freeze records. Preserve
+  sections and the named programme's stop/freeze records. Preserve
   source identity, completed results, held effects and the applicable aggregate
-  resource limits. Do not resume a historical run or automation from its saved
+  resource limits. Do not resume an archived run or automation from its saved
   checkpoint or treat a newer shared ceiling as a CIX resource grant.
 
 Resolve applicability against current user instructions, accepted source and

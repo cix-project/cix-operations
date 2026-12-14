@@ -25,7 +25,7 @@ repository is not a second intake queue or a claim that a service is active.
 this repository. [Instruction and decision index](docs/agents/index.md)
 provides scoped discovery. Read the full source document before acting.
 
-## Historical material
+## Archived material
 
 [Archive index](docs/archive/README.md) separates retained evidence from active
 guidance. Archived records have no execution authority. Do not replay them,

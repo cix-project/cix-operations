@@ -43,8 +43,7 @@ defmodule SymphonyElixir.Workspace do
         {:ok, workspace, false}
 
       File.exists?(workspace) ->
-        File.rm_rf!(workspace)
-        create_workspace(workspace)
+        {:error, {:workspace_retention_unverified, workspace}}
 
       true ->
         create_workspace(workspace)
@@ -59,9 +58,7 @@ defmodule SymphonyElixir.Workspace do
         "if [ -d \"$workspace\" ]; then",
         "  created=0",
         "elif [ -e \"$workspace\" ]; then",
-        "  rm -rf \"$workspace\"",
-        "  mkdir -p \"$workspace\"",
-        "  created=1",
+        "  exit 73",
         "else",
         "  mkdir -p \"$workspace\"",
         "  created=1",
@@ -85,9 +82,12 @@ defmodule SymphonyElixir.Workspace do
   end
 
   defp create_workspace(workspace) do
-    File.rm_rf!(workspace)
-    File.mkdir_p!(workspace)
-    {:ok, workspace, true}
+    with :ok <- File.mkdir_p(Path.dirname(workspace)),
+         :ok <- File.mkdir(workspace) do
+      {:ok, workspace, true}
+    else
+      {:error, reason} -> {:error, {:workspace_create_failed, workspace, reason}}
+    end
   end
 
   @spec remove(Path.t()) :: {:ok, [String.t()]} | {:error, term(), String.t()}
@@ -106,29 +106,30 @@ defmodule SymphonyElixir.Workspace do
         end
 
       false ->
-        File.rm_rf(workspace)
+        # File.exists? follows symlinks. A dangling link may still contain
+        # retained metadata; absence must never authorize unlinking it.
+        case File.lstat(workspace) do
+          {:error, :enoent} -> {:ok, []}
+          _ -> {:error, {:workspace_retention_unverified, workspace}, workspace}
+        end
     end
   end
 
   def remove(workspace, worker_host) when is_binary(worker_host) do
-    maybe_run_before_remove_hook(workspace, worker_host)
+    case maybe_run_before_remove_hook(workspace, worker_host) do
+      :ok ->
+        script =
+          [remote_shell_assign("workspace", workspace), "rm -rf \"$workspace\""]
+          |> Enum.join("\n")
 
-    script =
-      [
-        remote_shell_assign("workspace", workspace),
-        "rm -rf \"$workspace\""
-      ]
-      |> Enum.join("\n")
-
-    case run_remote_command(worker_host, script, Config.settings!().hooks.timeout_ms) do
-      {:ok, {_output, 0}} ->
-        {:ok, []}
-
-      {:ok, {output, status}} ->
-        {:error, {:workspace_remove_failed, worker_host, status, output}, ""}
+        case run_remote_command(worker_host, script, Config.settings!().hooks.timeout_ms) do
+          {:ok, {_output, 0}} -> {:ok, []}
+          {:ok, {output, status}} -> {:error, {:workspace_remove_failed, worker_host, status, output}, ""}
+          {:error, reason} -> {:error, reason, ""}
+        end
 
       {:error, reason} ->
-        {:error, reason, ""}
+        {:error, reason, workspace}
     end
   end
 
@@ -157,8 +158,10 @@ defmodule SymphonyElixir.Workspace do
   end
 
   defp remove_local_workspace(workspace) do
-    maybe_run_before_remove_hook(workspace, nil)
-    File.rm_rf(workspace)
+    case maybe_run_before_remove_hook(workspace, nil) do
+      :ok -> File.rm_rf(workspace)
+      {:error, reason} -> {:error, reason, workspace}
+    end
   end
 
   @spec remove_issue_workspaces(term()) :: :ok
@@ -307,7 +310,7 @@ defmodule SymphonyElixir.Workspace do
   defp cleanup_failed_new_workspace(_workspace, false, _worker_host), do: :ok
 
   defp cleanup_failed_new_workspace(workspace, true, nil) do
-    case File.rm_rf(workspace) do
+    case remove_local_workspace(workspace) do
       {:ok, _removed} ->
         :ok
 
@@ -317,10 +320,8 @@ defmodule SymphonyElixir.Workspace do
   end
 
   defp cleanup_failed_new_workspace(workspace, true, worker_host) when is_binary(worker_host) do
-    script = [remote_shell_assign("workspace", workspace), "rm -rf \"$workspace\""] |> Enum.join("\n")
-
-    case run_remote_command(worker_host, script, Config.settings!().hooks.timeout_ms) do
-      {:ok, {_output, 0}} ->
+    case remove(workspace, worker_host) do
+      {:ok, _removed} ->
         :ok
 
       result ->
@@ -335,7 +336,7 @@ defmodule SymphonyElixir.Workspace do
       true ->
         case hooks.before_remove do
           nil ->
-            :ok
+            {:error, {:workspace_retention_unverified, workspace}}
 
           command ->
             run_hook(
@@ -345,11 +346,12 @@ defmodule SymphonyElixir.Workspace do
               "before_remove",
               nil
             )
-            |> ignore_hook_failure()
         end
 
       false ->
-        :ok
+        if File.exists?(workspace),
+          do: {:error, {:workspace_retention_unverified, workspace}},
+          else: :ok
     end
   end
 
@@ -358,7 +360,7 @@ defmodule SymphonyElixir.Workspace do
 
     case hooks.before_remove do
       nil ->
-        :ok
+        {:error, {:workspace_retention_unverified, workspace}}
 
       command ->
         script =
@@ -387,7 +389,6 @@ defmodule SymphonyElixir.Workspace do
           {:error, reason} ->
             {:error, reason}
         end
-        |> ignore_hook_failure()
     end
   end
 
@@ -399,9 +400,12 @@ defmodule SymphonyElixir.Workspace do
 
     Logger.info("Running workspace hook hook=#{hook_name} #{issue_log_context(issue_context)} workspace=#{workspace} worker_host=local")
 
+    lifecycle = SymphonyElixir.JobLifecycle.context()
     task =
       Task.async(fn ->
-        System.cmd("sh", ["-lc", command], cd: workspace, stderr_to_stdout: true)
+        SymphonyElixir.JobLifecycle.with_context(lifecycle, fn ->
+          SymphonyElixir.JobLifecycle.system_cmd(trusted_hook_shell!(), ["-lc", command], cd: workspace, stderr_to_stdout: true)
+        end)
       end)
 
     case Task.yield(task, timeout_ms) do
@@ -439,23 +443,9 @@ defmodule SymphonyElixir.Workspace do
   end
 
   defp handle_hook_command_result({output, status}, workspace, issue_context, hook_name) do
-    sanitized_output = sanitize_hook_output_for_log(output)
-
-    Logger.warning("Workspace hook failed hook=#{hook_name} #{issue_log_context(issue_context)} workspace=#{workspace} status=#{status} output=#{inspect(sanitized_output)}")
+    Logger.warning("Workspace hook failed hook=#{hook_name} #{issue_log_context(issue_context)} workspace=#{workspace} status=#{status}")
 
     {:error, {:workspace_hook_failed, hook_name, status, output}}
-  end
-
-  defp sanitize_hook_output_for_log(output, max_bytes \\ 2_048) do
-    binary_output = IO.iodata_to_binary(output)
-
-    case byte_size(binary_output) <= max_bytes do
-      true ->
-        binary_output
-
-      false ->
-        binary_part(binary_output, 0, max_bytes) <> "... (truncated)"
-    end
   end
 
   defp validate_workspace_path(workspace, nil) when is_binary(workspace) do
@@ -592,4 +582,13 @@ defmodule SymphonyElixir.Workspace do
   defp issue_log_context(%{issue_id: issue_id, issue_identifier: issue_identifier}) do
     "issue_id=#{issue_id || "n/a"} issue_identifier=#{issue_identifier || "issue"}"
   end
+  # Resolve in the trusted manager VM; the qualified native backend additionally
+  # pins this exact path/content in its selected physical boundary certificate.
+  defp trusted_hook_shell! do
+    case System.find_executable("sh") do
+      executable when is_binary(executable) -> executable
+      _ -> raise "Trusted workspace hook shell is unavailable"
+    end
+  end
+
 end

@@ -1,1 +1,0 @@
-{"schema":"cix-messages-v1","locale":"en","messages":{"service.openapi.response.successful_operation":{"context":"OpenAPI description of an existing successful 200 response. Preserve the existing English label exactly; this label does not change response semantics.","parameters":{},"forms":{"other":"Successful operation"}}}}

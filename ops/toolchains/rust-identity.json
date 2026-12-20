@@ -1,7 +1,0 @@
-{
-  "version": "1.98.1",
-  "source_install_receipt_sha256": "4e07c6f3cbcfc60fedc25c9f1b4c2516d9c21464380bf4f69b16b3156fda0a94",
-  "prefix": "/opt/cix-toolchains/rust-1.98.1",
-  "scope": "Stable operations runner; explicit global binary selection, no user profile changes",
-  "qualification": "Installed tooling qualified separately; candidate tests recorded externally"
-}

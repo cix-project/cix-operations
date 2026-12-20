@@ -1,6 +1,0 @@
-@PACKAGE_INIT@
-include(CMakeFindDependencyMacro)
-find_dependency(CIX 0.1 CONFIG)
-find_dependency(LibArchive)
-include("${CMAKE_CURRENT_LIST_DIR}/CIXLibArchiveTargets.cmake")
-check_required_components(CIXLibArchive)

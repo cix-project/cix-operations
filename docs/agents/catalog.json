@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "repository": "cix-project/cix-operations",
+  "role": "cix",
+  "policy": "2.1.0",
+  "boundary": "Public Operations source. Keep product and infrastructure ownership separate and private operational evidence in authorized custody.",
+  "guides": {
+    "gitflow": "docs/gitflow.md",
+    "uif-worker-policy": "docs/agents/uif-worker-policy.md"
+  }
+}

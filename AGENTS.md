@@ -1,10 +1,15 @@
 # CIX operations agent entrypoint
 
-This private repository belongs to the CIX role's private operations surface.
+This public repository holds CIX Operations source. The CIX product repository
+and Cloud infrastructure retain their own scope and ownership. Keep private
+credentials, customer data, operational inputs and restricted evidence in
+their authorized custody. Use the [instruction index](docs/agents/index.md)
+and [Gitflow guide](docs/gitflow.md) for repository-level work.
+
 When the UIF maintenance lane is selected, read the
 [environment-policy reference](docs/agents/uif-worker-policy.md)
 and [profile reference manifest](docs/agents/uif-worker-policy.json), then load
-the actual environment-owned policy 2.0.1 bundle. Acknowledge its version,
+the verified environment-owned bundle. Acknowledge its version,
 digest, source revision and selected executor at startup and handoff.
 
 Project cloud resources remain independent of Foo. Foo Codex, Foo MCP user and
@@ -55,10 +60,6 @@ At restart, use the selected execution environment's white-room procedure to
 reconcile current accepted Git/Linear state and preserved work/checkpoints before
 fresh admission. Retained directories and old source pins are recovery evidence,
 not default work targets. Keep private custody and original operation IDs intact.
-
-# Current consolidation scope — custodian review draft
-
-The existing private cix-project/cix-operations main will contain operational and R&D source. Product source is pinned at 2212daa2f4fc44d123194dcef1e8734132bf8345; existing operations content is pinned at b9902c963abed1bd4b6bcfa9db28f27ad0c22169. Corpora, generated builds and historical execution outputs remain external. The integration custodian owns application and exact integrated pre-merge qualification. This draft grants no service activation, remote mutation, messaging, credential, scheduler or publication authority. Current direct user instructions take precedence over the preserved historical contracts below.
 
 ## Preserved operations contract
 

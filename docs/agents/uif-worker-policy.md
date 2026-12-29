@@ -1,38 +1,23 @@
-# CIX operations execution-environment policy reference
+# CIX Operations execution environment policy
 
-UIF operating policy **2.0.1** is owned and installed by the selected execution
-environment. Its canonical source is [maldous/uif](https://github.com/maldous/uif/blob/develop/docs/agents/uif-worker-policy.md)
-and its [version manifest](https://github.com/maldous/uif/blob/develop/docs/agents/uif-worker-policy.json).
-This file is a reference, not an installed policy bundle or proof of adoption.
+UIF operating policy **2.1.0** is owned and installed by the selected execution
+environment. Use the [reviewed policy source](https://github.com/maldous/uif/blob/bb972a9d8301e9b714a706dd8e7094e6641d715b/docs/agents/uif-worker-policy.md)
+and its [version manifest](https://github.com/maldous/uif/blob/bb972a9d8301e9b714a706dd8e7094e6641d715b/docs/agents/uif-worker-policy.json)
+to verify the loaded bundle.
 
-When the UIF maintenance lane is selected, load the environment's verified bundle
-and the `cix` profile for the private `cix-project/cix-operations` surface, then
-this repository's current `AGENTS.md` and applicable component instructions.
-Record actual version, digest, source revision,
-executor and task ownership in the existing handoff. A branch link is navigation;
-the installed manifest must pin the exact loaded source. Missing or conflicting
-execution policy holds that maintenance lane; it does not create a product build
-or runtime dependency on UIF.
+The pinned profile describes private operations custody. Apply that
+restriction to credentials, operational inputs and restricted evidence.
+Both source repositories are public and keep separate approval paths.
 
-Cloud Git, Foo Codex inference and Foo MCP commands have different prerequisites.
-Qualified UIF operation uses durable unattended Morgan recovery and an ownership
-authority independent of Foo and this conversation. Confirmed hard quota closes
-local model admission immediately. Foo/MCP reachability failover uses the
-configurable 900-second sustained-failure grace with at least two qualified
-probes; a healthy probe resets grace. Independent cloud work continues through
-intake, claims, review, publication and refill where its authority and dependencies
-remain available. Reconcile uncertain original operations before takeover.
+When the UIF maintenance lane is selected, use the `cix` profile for the public
+`cix-project/cix-operations` repository. Apply [repository instructions](../../AGENTS.md)
+and applicable nested instructions. Record the loaded version, manifest digest,
+source revision, executor and task ownership in the existing handoff. Verify
+actual Git, Foo Codex and Foo MCP capabilities separately for the selected action.
 
-Preserve existing authorized running capacity. Resume eligible reasoning
-automatically when its current availability and admission checks pass; no new
-provider or spending is implied. On quota recovery, active cloud tasks retain
-their claims while fresh independent local work resumes. A 64 Foo-local-session
-ceiling is bounded by shared resource admission and is separate from job and
-subprocess counts. These requirements do not prove an installed lifecycle or
-qualified off-Foo authority adapter.
+Use the environment's startup and recovery checks for the tasks they govern.
+Preserve the observed CIX control state, original operations, unresolved effects,
+current owners and project holds. This source reference adds no CIX build or
+runtime dependency and conveys no activation or publication authority.
 
-The environment policy does not activate services, relax project holds, transfer
-publication rights or establish that handoff controls are deployed. This
-repository retains its source, toolchain, review, privacy and acceptance contracts.
-Local policy 1.1.0 and its manifest are preserved unchanged in
-`history/` as dated evidence; they are not current startup instructions.
+The [archive guide](../archive/README.md) locates earlier policy references.

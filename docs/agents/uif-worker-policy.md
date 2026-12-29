@@ -5,6 +5,10 @@ environment. Use the [reviewed policy source](https://github.com/maldous/uif/blo
 and its [version manifest](https://github.com/maldous/uif/blob/bb972a9d8301e9b714a706dd8e7094e6641d715b/docs/agents/uif-worker-policy.json)
 to verify the loaded bundle.
 
+The pinned profile describes private operations custody. Apply that
+restriction to credentials, operational inputs and restricted evidence.
+Both source repositories are public and keep separate approval paths.
+
 When the UIF maintenance lane is selected, use the `cix` profile for the public
 `cix-project/cix-operations` repository. Apply [repository instructions](../../AGENTS.md)
 and applicable nested instructions. Record the loaded version, manifest digest,

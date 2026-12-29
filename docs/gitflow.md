@@ -2,8 +2,8 @@
 
 Use Gitflow in the public [CIX Operations repository](https://github.com/cix-project/cix-operations).
 `develop` integrates work for the next release. `main` is the default branch
-and carries released history. Verify the repository and current branch commits
-before preparing work.
+and the designated stable branch. Check the current commits and release
+records before claiming a published version.
 
 | Work | Start from | Pull request target |
 | --- | --- | --- |
@@ -15,8 +15,9 @@ The current integration owner verifies the exact candidate and target base,
 independent review, applicable required checks and live branch protections
 before merging. Bind qualification to the reviewed source and refresh affected
 checks and review when the candidate or relevant base changes. Verify the actual
-merge commit and tree. Preserve `main` and `develop`, and use the normal
-protected pull request path without a bypass or force push.
+merge commit and tree. Use a reviewed pull request even when GitHub does
+not enforce these requirements. Preserve `main` and `develop` without
+bypasses or force pushes.
 
 For an authorized release or hotfix, independently qualify the exact candidate
 before promotion to `main`. The release owner verifies the merged commit and
